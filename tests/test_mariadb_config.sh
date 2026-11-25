@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+pass() {
+  echo "PASS: $*"
+}
+
+file_mode() {
+  local path="$1"
+  if stat -f '%Lp' "$path" >/dev/null 2>&1; then
+    stat -f '%Lp' "$path"
+  else
+    stat -c '%a' "$path"
+  fi
+}
+
+# 1. Verify hardened MariaDB config
+CNF="infra/mariadb/conf.d/zencart.cnf"
+[[ -f "$CNF" ]] || fail "Missing $CNF"
+grep -qE '^\s*\[mysqld\]\s*$' "$CNF" || fail "$CNF missing [mysqld] section"
+grep -qE '^\s*character-set-server\s*=\s*utf8mb4\s*$' "$CNF" || fail "$CNF missing character-set-server = utf8mb4"
+grep -qE '^\s*collation-server\s*=\s*utf8mb4_unicode_ci\s*$' "$CNF" || fail "$CNF missing collation-server = utf8mb4_unicode_ci"
+grep -qE '^\s*local_infile\s*=\s*0\s*$' "$CNF" || fail "$CNF missing local_infile = 0"
+grep -qE '^\s*skip-name-resolve\s*$' "$CNF" || fail "$CNF missing skip-name-resolve"
+grep -qE '^\s*symbolic-links\s*=\s*0\s*$' "$CNF" || fail "$CNF missing symbolic-links = 0"
+grep -qE '^\s*innodb_file_per_table\s*=\s*1\s*$' "$CNF" || fail "$CNF missing innodb_file_per_table = 1"
+grep -qE '^\s*sql_mode\s*=\s*STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION\s*$' "$CNF" || fail "$CNF missing Zen Cart compatible sql_mode"
+pass "$CNF defines all required MariaDB hardening and charset directives"
+
+# 2. Verify scripts exist, are executable, and pass bash -n
+[[ -f scripts/lib/db-common.sh ]] || fail "Missing scripts/lib/db-common.sh"
+bash -n scripts/lib/db-common.sh || fail "Syntax error in scripts/lib/db-common.sh"
+
+for script in scripts/db-init-prod.sh scripts/db-backup.sh; do
+  [[ -f "$script" ]] || fail "Missing $script"
+  [[ -x "$script" ]] || fail "$script is not executable"
+  bash -n "$script" || fail "Syntax error in $script"
+done
+pass "scripts/lib/db-common.sh, scripts/db-init-prod.sh, and scripts/db-backup.sh pass syntax and permission checks"
+
+# 3. Verify no plaintext passwords or host-side password CLI flags
+for script in scripts/db-init-prod.sh scripts/db-backup.sh; do
+  grep -q 'MYSQL_PWD=.*cat /run/secrets/db_app_password' "$script" || fail "$script must set MYSQL_PWD from /run/secrets/db_app_password inside container"
+  if grep -qE -- '(--password=|-p[^[:space:]a-zA-Z]|-p[[:space:]]+[^"$])' "$script"; then
+    fail "$script must not pass password literals via CLI flags"
+  fi
+done
+pass "Neither script embeds plaintext passwords or passes password flags on host CLI"
+
+# 4. Behavioral tests with mocked COMPOSE_CMD
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+MOCK_COMPOSE="$TMP_DIR/mock-compose.sh"
+LOG_FILE="$TMP_DIR/compose-calls.log"
+
+cat > "$MOCK_COMPOSE" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "ARGS: $*" >> "${MOCK_LOG_FILE}"
+
+# Detect table count query vs SQL import vs mariadb-dump
+if [[ "$*" == *"information_schema.tables"* ]]; then
+  echo "${MOCK_TABLE_COUNT:-0}"
+  exit 0
+fi
+
+if [[ "$*" == *"mariadb-dump"* ]]; then
+  if [[ "$*" != *"--single-transaction"* || "$*" != *"--quick"* ]]; then
+    echo "Missing --single-transaction or --quick in mariadb-dump invocation" >&2
+    exit 1
+  fi
+  echo "-- mock dump for ${DB_NAME:-unknown}"
+  echo "SELECT 1;"
+  exit 0
+fi
+
+# SQL import: consume stdin and record first non-empty comment/statement hash or byte count
+bytes="$(wc -c | tr -d ' ')"
+echo "STDIN_BYTES: ${bytes}" >> "${MOCK_LOG_FILE}"
+EOF
+chmod +x "$MOCK_COMPOSE"
+
+# 4a. Review Focus #1: table_count=5 without --force MUST fail with clear refusal message
+: > "$LOG_FILE"
+set +e
+refusal_out="$(
+  DB_NAME="zencart_test" \
+  DB_USER="zencart_app" \
+  COMPOSE_CMD="$MOCK_COMPOSE" \
+  MOCK_LOG_FILE="$LOG_FILE" \
+  MOCK_TABLE_COUNT=5 \
+  bash scripts/db-init-prod.sh 2>&1
+)"
+refusal_rc=$?
+set -e
+
+[[ "$refusal_rc" -ne 0 ]] || fail "db-init-prod.sh should exit non-zero when table_count=5 without --force"
+echo "$refusal_out" | grep -qiE '(refus|abort|already|non-empty|force)' || fail "Expected clear refusal message, got: $refusal_out"
+# Ensure no SQL import ran
+if grep -q "STDIN_BYTES:" "$LOG_FILE"; then
+  fail "db-init-prod.sh imported SQL despite table_count=5 and no --force"
+fi
+pass "db-init-prod.sh refuses import when table_count=5 without --force"
+
+# 4b. table_count=5 WITH --force MUST proceed and import all 3 SQL files in order
+: > "$LOG_FILE"
+DB_NAME="zencart_test" \
+DB_USER="zencart_app" \
+COMPOSE_CMD="$MOCK_COMPOSE" \
+MOCK_LOG_FILE="$LOG_FILE" \
+MOCK_TABLE_COUNT=5 \
+bash scripts/db-init-prod.sh --force
+
+import_count="$(grep -c '^STDIN_BYTES:' "$LOG_FILE" || true)"
+[[ "$import_count" -eq 3 ]] || fail "Expected 3 SQL imports with --force, got $import_count"
+
+expected_bytes=(
+  "$(wc -c < zencart/zc_install/sql/install/mysql_zencart.sql | tr -d ' ')"
+  "$(wc -c < zencart/zc_install/sql/install/mysql_utf8.sql | tr -d ' ')"
+  "$(wc -c < zencart/zc_install/sql/install/zero_dates_cleanup.sql | tr -d ' ')"
+)
+actual_bytes=()
+while IFS= read -r line; do
+  actual_bytes+=("${line#STDIN_BYTES: }")
+done < <(grep '^STDIN_BYTES:' "$LOG_FILE")
+
+for i in 0 1 2; do
+  [[ "${actual_bytes[$i]}" == "${expected_bytes[$i]}" ]] || fail "SQL import #$((i+1)) byte count mismatch: got ${actual_bytes[$i]}, expected ${expected_bytes[$i]}"
+done
+pass "db-init-prod.sh --force proceeds when table_count=5 and imports SQL files in correct order"
+
+# 4c. table_count=0 without --force MUST proceed and import all 3 SQL files
+: > "$LOG_FILE"
+DB_NAME="zencart_test" \
+DB_USER="zencart_app" \
+COMPOSE_CMD="$MOCK_COMPOSE" \
+MOCK_LOG_FILE="$LOG_FILE" \
+MOCK_TABLE_COUNT=0 \
+bash scripts/db-init-prod.sh
+
+import_count_zero="$(grep -c '^STDIN_BYTES:' "$LOG_FILE" || true)"
+[[ "$import_count_zero" -eq 3 ]] || fail "Expected 3 SQL imports when table_count=0, got $import_count_zero"
+pass "db-init-prod.sh proceeds cleanly when table_count=0"
+
+# 5. Behavioral test for scripts/db-backup.sh
+: > "$LOG_FILE"
+TEST_BACKUPS_DIR="$TMP_DIR/backups"
+DB_NAME="zencart_test" \
+DB_USER="zencart_app" \
+BACKUPS_DIR="$TEST_BACKUPS_DIR" \
+COMPOSE_CMD="$MOCK_COMPOSE" \
+MOCK_LOG_FILE="$LOG_FILE" \
+bash scripts/db-backup.sh
+
+[[ -d "$TEST_BACKUPS_DIR" ]] || fail "db-backup.sh did not create backups directory"
+[[ "$(file_mode "$TEST_BACKUPS_DIR")" == "700" ]] || fail "Expected mode 700 on backups dir, got $(file_mode "$TEST_BACKUPS_DIR")"
+
+shopt -s nullglob
+dump_files=("$TEST_BACKUPS_DIR"/zencart_test_*.sql.gz)
+shopt -u nullglob
+[[ "${#dump_files[@]}" -eq 1 ]] || fail "Expected 1 backup file matching zencart_test_*.sql.gz, found ${#dump_files[@]}"
+
+dump_file="${dump_files[0]}"
+[[ "$(basename "$dump_file")" =~ ^zencart_test_[0-9]{8}-[0-9]{6}\.sql\.gz$ ]] || fail "Unexpected backup filename: $(basename "$dump_file")"
+[[ "$(file_mode "$dump_file")" == "600" ]] || fail "Expected mode 600 on backup file, got $(file_mode "$dump_file")"
+gzip -t "$dump_file" || fail "Backup file is not valid gzip"
+gzip -dc "$dump_file" | grep -q "SELECT 1;" || fail "Backup file missing expected SQL content"
+pass "db-backup.sh creates 0600 gzipped dump in 0700 backups directory"
+
+# 6. .env loading respects already-exported environment variables
+TEST_ENV_FILE="$TMP_DIR/.env"
+cat > "$TEST_ENV_FILE" <<'EOF'
+# comment line
+DB_NAME=from_dotenv
+DB_USER="user_from_dotenv"
+EOF
+
+: > "$LOG_FILE"
+TEST_ENV_BACKUPS="$TMP_DIR/backups-env"
+env -u DB_NAME -u DB_USER \
+  ENV_FILE="$TEST_ENV_FILE" \
+  BACKUPS_DIR="$TEST_ENV_BACKUPS" \
+  COMPOSE_CMD="$MOCK_COMPOSE" \
+  MOCK_LOG_FILE="$LOG_FILE" \
+  bash scripts/db-backup.sh
+
+shopt -s nullglob
+env_dumps=("$TEST_ENV_BACKUPS"/from_dotenv_*.sql.gz)
+shopt -u nullglob
+[[ "${#env_dumps[@]}" -eq 1 ]] || fail "Expected backup using DB_NAME=from_dotenv from .env"
+grep -q "user_from_dotenv" "$LOG_FILE" || fail "Expected DB_USER=user_from_dotenv from .env"
+
+: > "$LOG_FILE"
+TEST_ENV_OVERRIDE_BACKUPS="$TMP_DIR/backups-env-override"
+DB_NAME="exported_db" \
+DB_USER="exported_user" \
+ENV_FILE="$TEST_ENV_FILE" \
+BACKUPS_DIR="$TEST_ENV_OVERRIDE_BACKUPS" \
+COMPOSE_CMD="$MOCK_COMPOSE" \
+MOCK_LOG_FILE="$LOG_FILE" \
+bash scripts/db-backup.sh
+
+shopt -s nullglob
+override_dumps=("$TEST_ENV_OVERRIDE_BACKUPS"/exported_db_*.sql.gz)
+shopt -u nullglob
+[[ "${#override_dumps[@]}" -eq 1 ]] || fail "Exported DB_NAME should not be overridden by .env"
+grep -q "exported_user" "$LOG_FILE" || fail "Exported DB_USER should not be overridden by .env"
+pass ".env loading reads defaults and preserves already-exported environment variables"
+
+# 7. db-backup.sh cleans up temporary files on mariadb-dump failure
+FAIL_COMPOSE="$TMP_DIR/fail-compose.sh"
+cat > "$FAIL_COMPOSE" <<'EOF'
+#!/usr/bin/env bash
+exit 1
+EOF
+chmod +x "$FAIL_COMPOSE"
+
+FAIL_BACKUPS="$TMP_DIR/backups-fail"
+set +e
+DB_NAME="zencart_fail" \
+DB_USER="zencart_app" \
+BACKUPS_DIR="$FAIL_BACKUPS" \
+COMPOSE_CMD="$FAIL_COMPOSE" \
+bash scripts/db-backup.sh 2>/dev/null
+fail_rc=$?
+set -e
+
+[[ "$fail_rc" -ne 0 ]] || fail "db-backup.sh should exit non-zero when mariadb-dump fails"
+if [[ -n "$(ls -A "$FAIL_BACKUPS")" ]]; then
+  fail "db-backup.sh left partial/temp files behind after failure: $(ls -A "$FAIL_BACKUPS")"
+fi
+pass "db-backup.sh cleans up temp artifacts on failure"
+
+echo "ALL MARIADB CONFIG AND SCRIPT TESTS PASSED"
