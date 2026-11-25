@@ -1,0 +1,12 @@
+{
+	local_certs
+}
+
+{$SITE_DOMAIN:localhost} {
+	tls internal
+	encode zstd gzip
+
+	import /etc/caddy/services.d/*.caddy
+
+	reverse_proxy zencart:8080
+}

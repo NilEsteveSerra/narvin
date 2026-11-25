@@ -1,0 +1,54 @@
+{
+	email {$ACME_EMAIL}
+	# Direct internet edge by default: trusted_proxies is intentionally NOT enabled.
+	# Enabling trusted_proxies without an upstream proxy allows clients to spoof
+	# X-Forwarded-For / X-Forwarded-Proto. Only enable if placed behind Cloudflare/CDN:
+	# servers {
+	# 	trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22
+	# }
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	request_body {
+		max_size 25MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		-Server
+		-X-Powered-By
+	}
+
+	# Block Zen Cart installer, database dumps, backups, and logs
+	@blocked {
+		path /zc_install* *.sql *.bak *.log
+	}
+	respond @blocked 403
+
+	# Block dotfiles while preserving Let's Encrypt ACME HTTP-01 challenge path
+	@dotfiles {
+		path /.* */.*
+		not path /.well-known/acme-challenge/*
+	}
+	respond @dotfiles 403
+
+	# Optional Zen Cart admin IP allowlist (kept commented out by default because an empty
+	# ADMIN_ALLOWED_IPS value inside an active remote_ip directive fails caddy validate).
+	# To enable, set ADMIN_ALLOWED_IPS in .env to a CIDR (e.g. 203.0.113.10/32) or list
+	# explicit CIDRs below, then uncomment:
+	# @admin_denied {
+	# 	path /{$ZC_ADMIN_DIR} /{$ZC_ADMIN_DIR}/*
+	# 	not remote_ip {$ADMIN_ALLOWED_IPS}
+	# }
+	# respond @admin_denied 403
+
+	import /etc/caddy/services.d/*.caddy
+
+	reverse_proxy zencart:8080
+}

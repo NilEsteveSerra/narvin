@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+pass() {
+  echo "PASS: $*"
+}
+
+DEV_CADDYFILE="infra/caddy/Caddyfile.dev"
+PROD_CADDYFILE="infra/caddy/Caddyfile.prod"
+SERVICES_DIR="infra/caddy/services.d"
+
+# 1. Verify required Caddy files exist
+for f in "$DEV_CADDYFILE" "$PROD_CADDYFILE" "$SERVICES_DIR/.gitkeep" "$SERVICES_DIR/README.md"; do
+  [[ -f "$f" ]] || fail "Missing required file: $f"
+done
+pass "All required Caddy configuration and services.d files exist"
+
+# 2. Verify Caddyfile.dev directives
+grep -qE '^\s*local_certs\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing local_certs"
+grep -qE '^\{\s*\$SITE_DOMAIN:localhost\s*\}\s*\{' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing {\$SITE_DOMAIN:localhost} site block"
+grep -qE '^\s*tls\s+internal\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing tls internal"
+grep -qE '^\s*encode\s+zstd\s+gzip\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing encode zstd gzip"
+grep -qE '^\s*import\s+/etc/caddy/services\.d/\*\.caddy\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing import /etc/caddy/services.d/*.caddy"
+grep -qE '^\s*reverse_proxy\s+zencart:8080\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing reverse_proxy zencart:8080"
+pass "Caddyfile.dev contains expected development directives"
+
+# 3. Verify Caddyfile.prod hardening directives & comments
+grep -qE '^\s*email\s+\{\$ACME_EMAIL\}\s*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing email {\$ACME_EMAIL}"
+grep -qE '^\{\s*\$SITE_DOMAIN\s*\}\s*\{' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing {\$SITE_DOMAIN} site block"
+grep -qE '^\s*max_size\s+25MB\s*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing request_body max_size 25MB"
+
+for header_directive in \
+  "Strict-Transport-Security" \
+  "X-Content-Type-Options" \
+  "X-Frame-Options" \
+  "Referrer-Policy" \
+  "Permissions-Policy" \
+  "-Server" \
+  "-X-Powered-By"; do
+  grep -qE "^[[:space:]]*${header_directive}([[:space:]]|$)" "$PROD_CADDYFILE" \
+    || fail "$PROD_CADDYFILE missing security header directive: $header_directive"
+done
+
+grep -qE '^\s*path\s+.*(/zc_install\*).*\*\.sql.*\*\.bak.*\*\.log' "$PROD_CADDYFILE" \
+  || fail "$PROD_CADDYFILE missing @blocked path rules for /zc_install*, *.sql, *.bak, *.log"
+
+grep -qE '^\s*path\s+/\.\*' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing @dotfiles path /.* rule"
+grep -qE '^\s*not\s+path\s+/\.well-known/acme-challenge/\*\s*$' "$PROD_CADDYFILE" \
+  || fail "$PROD_CADDYFILE missing ACME HTTP-01 exclusion (not path /.well-known/acme-challenge/*)"
+
+# Ensure trusted_proxies is NOT actively enabled (must only appear in comments, if at all)
+if grep -vE '^\s*#' "$PROD_CADDYFILE" | grep -q 'trusted_proxies'; then
+  fail "$PROD_CADDYFILE must NOT enable trusted_proxies actively (direct internet edge default)"
+fi
+grep -qE '^\s*#.*trusted_proxies' "$PROD_CADDYFILE" \
+  || fail "$PROD_CADDYFILE should document commented optional trusted_proxies snippet for Cloudflare/CDN"
+
+# Ensure optional admin IP allowlist is commented out so empty ADMIN_ALLOWED_IPS passes caddy validate
+if grep -vE '^\s*#' "$PROD_CADDYFILE" | grep -q 'ADMIN_ALLOWED_IPS'; then
+  fail "$PROD_CADDYFILE must keep ADMIN_ALLOWED_IPS allowlist commented out by default"
+fi
+grep -qE '^\s*#.*ZC_ADMIN_DIR' "$PROD_CADDYFILE" \
+  || fail "$PROD_CADDYFILE should include commented optional /{\$ZC_ADMIN_DIR}/* IP allowlist hook"
+
+grep -qE '^\s*import\s+/etc/caddy/services\.d/\*\.caddy\s*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing import /etc/caddy/services.d/*.caddy"
+grep -qE '^\s*reverse_proxy\s+zencart:8080\s*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing reverse_proxy zencart:8080"
+pass "Caddyfile.prod passes all static hardening checks"
+
+# 4. Verify services.d/README.md documents drop-in usage
+grep -q 'services.d' "$SERVICES_DIR/README.md" || fail "$SERVICES_DIR/README.md missing services.d documentation"
+grep -q 'reverse_proxy' "$SERVICES_DIR/README.md" || fail "$SERVICES_DIR/README.md missing reverse_proxy example"
+pass "services.d/README.md documents route snippet extension pattern"
+
+# 5. Docker-based Caddy validation & adapted JSON inspection (Review Focus #3)
+docker info >/dev/null 2>&1 || fail "Docker daemon is not reachable (cannot connect to docker.sock)"
+
+docker run --rm \
+  -e SITE_DOMAIN=localhost \
+  -v "$PWD/$DEV_CADDYFILE:/etc/caddy/Caddyfile:ro" \
+  -v "$PWD/$SERVICES_DIR:/etc/caddy/services.d:ro" \
+  caddy:2-alpine \
+  caddy validate --config /etc/caddy/Caddyfile \
+  || fail "caddy validate failed for $DEV_CADDYFILE"
+pass "caddy validate passed for Caddyfile.dev"
+
+docker run --rm \
+  -e SITE_DOMAIN=shop.example.com \
+  -e ACME_EMAIL=ops@example.com \
+  -e ZC_ADMIN_DIR=narvin_ctrl_9x \
+  -v "$PWD/$PROD_CADDYFILE:/etc/caddy/Caddyfile:ro" \
+  -v "$PWD/$SERVICES_DIR:/etc/caddy/services.d:ro" \
+  caddy:2-alpine \
+  caddy validate --config /etc/caddy/Caddyfile \
+  || fail "caddy validate failed for $PROD_CADDYFILE"
+pass "caddy validate passed for Caddyfile.prod"
+
+adapted_json="$(
+  docker run --rm \
+    -e SITE_DOMAIN=shop.example.com \
+    -e ACME_EMAIL=ops@example.com \
+    -e ZC_ADMIN_DIR=narvin_ctrl_9x \
+    -v "$PWD/$PROD_CADDYFILE:/etc/caddy/Caddyfile:ro" \
+    -v "$PWD/$SERVICES_DIR:/etc/caddy/services.d:ro" \
+    caddy:2-alpine \
+    caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile
+)" || fail "caddy adapt failed for $PROD_CADDYFILE"
+
+command -v python3 >/dev/null 2>&1 || fail "python3 is required to inspect adapted Caddy JSON"
+
+python3 -c '
+import json, sys
+
+cfg = json.loads(sys.stdin.read())
+servers = cfg.get("apps", {}).get("http", {}).get("servers", {})
+assert servers, "No HTTP servers found in adapted Caddy JSON"
+
+def find_trusted_proxies(obj):
+    if isinstance(obj, dict):
+        if "trusted_proxies" in obj:
+            return True
+        return any(find_trusted_proxies(v) for v in obj.values())
+    if isinstance(obj, list):
+        return any(find_trusted_proxies(v) for v in obj)
+    return False
+
+assert not find_trusted_proxies(servers), "trusted_proxies must not be active in adapted Caddyfile.prod JSON"
+
+def iter_routes(routes):
+    for r in routes or []:
+        yield r
+        for h in r.get("handle", []):
+            if h.get("handler") == "subroute":
+                yield from iter_routes(h.get("routes", []))
+
+found_dotfile_acme_exclusion = False
+for srv in servers.values():
+    for route in iter_routes(srv.get("routes", [])):
+        handles = route.get("handle", [])
+        is_403 = any(
+            h.get("handler") == "static_response" and str(h.get("status_code")) == "403"
+            for h in handles
+        )
+        if not is_403:
+            continue
+        for m in route.get("match", []):
+            paths = m.get("path", [])
+            nots = m.get("not", [])
+            has_dotfile_path = "/.*" in paths
+            has_acme_exclusion = any(
+                "/.well-known/acme-challenge/*" in n.get("path", [])
+                for n in nots
+            )
+            if has_dotfile_path and has_acme_exclusion:
+                found_dotfile_acme_exclusion = True
+
+assert found_dotfile_acme_exclusion, (
+    "Adapted JSON missing 403 dotfile matcher with path /.* and not path /.well-known/acme-challenge/*"
+)
+' <<<"$adapted_json" || fail "Adapted Caddyfile.prod JSON failed Review Focus #3 verification"
+pass "Adapted Caddyfile.prod JSON blocks dotfiles (403), excludes /.well-known/acme-challenge/*, and omits trusted_proxies"
