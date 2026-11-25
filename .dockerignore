@@ -24,3 +24,6 @@ zencart/CLAUDE*.md
 zencart/.php-cs-fixer.dist.php
 zencart/includes/configure.php
 zencart/includes/local/configure.php
+zencart/admin/includes/configure.php
+zencart/admin/includes/local/configure*.php
+zencart/vendor

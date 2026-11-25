@@ -16,7 +16,7 @@ RUN set -eu; \
     rm -rf /var/lib/apt/lists/*
 
 RUN set -eu; \
-    a2enmod rewrite headers deflate expires remoteip; \
+    a2enmod rewrite headers deflate expires remoteip setenvif; \
     a2dismod -f status autoindex; \
     printf 'Listen 8080\n' > /etc/apache2/ports.conf; \
     mkdir -p /var/run/apache2 /var/lock/apache2; \
@@ -78,9 +78,13 @@ RUN set -eu; \
       /var/www/html/zc_install \
       /var/www/html/composer.json \
       /var/www/html/composer.lock \
+      /var/www/html/vendor \
       /var/www/html/.git \
       /var/www/html/not_for_release; \
     mv /var/www/html/admin "/var/www/html/${ZC_ADMIN_DIR}"; \
+    rm -rf \
+      "/var/www/html/${ZC_ADMIN_DIR}/includes/configure.php" \
+      "/var/www/html/${ZC_ADMIN_DIR}/includes/local"/configure*.php; \
     mkdir -p /opt/zencart-seed; \
     cp -a /var/www/html/images /opt/zencart-seed/images; \
     cp -a /var/www/html/includes/languages/english/html_includes /opt/zencart-seed/html_includes; \

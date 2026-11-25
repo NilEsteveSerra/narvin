@@ -39,7 +39,20 @@ for f in "${required_files[@]}"; do
   [[ -f "$f" ]] || fail "Missing required file: $f"
 done
 [[ -x "infra/zencart/entrypoint.sh" ]] || fail "infra/zencart/entrypoint.sh is not executable"
-pass "All required Zen Cart image and config files exist"
+
+for ignore_entry in \
+  "zencart/includes/configure.php" \
+  "zencart/includes/local/configure.php" \
+  "zencart/admin/includes/configure.php" \
+  "zencart/admin/includes/local/configure*.php" \
+  "zencart/vendor"; do
+  grep -qxF "$ignore_entry" .dockerignore || fail ".dockerignore missing pattern: $ignore_entry"
+done
+grep -qE '^\s*SetEnvIf\s+X-Forwarded-Proto\s+"\^https\$"\s+HTTPS=on\s*$' infra/zencart/apache/security.conf \
+  || fail "infra/zencart/apache/security.conf missing SetEnvIf X-Forwarded-Proto HTTPS=on"
+grep -qE '^\s*RemoteIPInternalProxy\s+172\.28\.20\.2\s*$' infra/zencart/apache/security.conf \
+  || fail "infra/zencart/apache/security.conf missing RemoteIPInternalProxy 172.28.20.2"
+pass "All required Zen Cart image and config files exist with expected exclusions and proxy directives"
 
 # 2. Static syntax checks on host
 if command -v php >/dev/null 2>&1; then
@@ -98,7 +111,10 @@ docker run --rm --entrypoint "" "$PROD_IMAGE" sh -eu -c '
     /var/www/html/admin \
     /var/www/html/not_for_release \
     /var/www/html/composer.json \
-    /var/www/html/composer.lock
+    /var/www/html/composer.lock \
+    /var/www/html/vendor \
+    /var/www/html/narvin_ctrl_9x/includes/configure.php \
+    /var/www/html/narvin_ctrl_9x/includes/local/configure.php
   do
     if [ -e "$forbidden" ]; then
       echo "Forbidden path exists: $forbidden" >&2
@@ -114,6 +130,25 @@ docker run --rm --entrypoint "" "$PROD_IMAGE" sh -eu -c '
   test -n "$(ls -A /opt/zencart-seed/html_includes)"
 ' || fail "Prod image filesystem hardening checks failed"
 pass "Prod image excludes forbidden paths, renames admin, locks configure.php (0444), and populates seed dirs"
+
+docker run --rm --entrypoint "" "$PROD_IMAGE" sh -eu -c '
+  apache2ctl -t >/dev/null
+  mods="$(apache2ctl -M 2>/dev/null)"
+  echo "$mods" | grep -q "remoteip_module"
+  echo "$mods" | grep -q "setenvif_module"
+  grep -qF "SetEnvIf X-Forwarded-Proto \"^https$\" HTTPS=on" /etc/apache2/conf-enabled/security.conf
+' || fail "Prod Apache config test or proxy module checks failed"
+pass "Prod Apache config syntax and remoteip/setenvif proxy directives verified"
+
+is_secure_out="$(docker run --rm --entrypoint "" "$PROD_IMAGE" php -r '
+  require "/var/www/html/includes/classes/traits/Singleton.php";
+  require "/var/www/html/includes/classes/Request.php";
+  $_SERVER["REMOTE_ADDR"] = "203.0.113.50";
+  $_SERVER["HTTPS"] = "on";
+  echo \Zencart\Request\Request::isSecure() ? "SECURE_OK" : "SECURE_FAIL";
+')"
+[[ "$is_secure_out" == "SECURE_OK" ]] || fail "Expected Request::isSecure() to return true when HTTPS=on, got: $is_secure_out"
+pass "Zen Cart Request::isSecure() returns true when Apache propagates HTTPS=on"
 
 php_ini_check="$(docker run --rm --entrypoint "" "$PROD_IMAGE" php -r '
   echo "disable_functions=" . ini_get("disable_functions") . "\n";
