@@ -48,8 +48,8 @@ for ignore_entry in \
   "zencart/vendor"; do
   grep -qxF "$ignore_entry" .dockerignore || fail ".dockerignore missing pattern: $ignore_entry"
 done
-grep -qE '^\s*SetEnvIf\s+X-Forwarded-Proto\s+"\^https\$"\s+HTTPS=on\s*$' infra/zencart/apache/security.conf \
-  || fail "infra/zencart/apache/security.conf missing SetEnvIf X-Forwarded-Proto HTTPS=on"
+grep -qxF "SetEnvIfExpr \"%{CONN_REMOTE_ADDR} == '172.28.20.2' && %{HTTP:X-Forwarded-Proto} == 'https'\" HTTPS=on" infra/zencart/apache/security.conf \
+  || fail "infra/zencart/apache/security.conf missing SetEnvIfExpr peer-verified HTTPS=on"
 grep -qE '^\s*RemoteIPInternalProxy\s+172\.28\.20\.2\s*$' infra/zencart/apache/security.conf \
   || fail "infra/zencart/apache/security.conf missing RemoteIPInternalProxy 172.28.20.2"
 pass "All required Zen Cart image and config files exist with expected exclusions and proxy directives"
@@ -136,7 +136,7 @@ docker run --rm --entrypoint "" "$PROD_IMAGE" sh -eu -c '
   mods="$(apache2ctl -M 2>/dev/null)"
   echo "$mods" | grep -q "remoteip_module"
   echo "$mods" | grep -q "setenvif_module"
-  grep -qF "SetEnvIf X-Forwarded-Proto \"^https$\" HTTPS=on" /etc/apache2/conf-enabled/security.conf
+  grep -qF "SetEnvIfExpr \"%{CONN_REMOTE_ADDR} == '\''172.28.20.2'\'' && %{HTTP:X-Forwarded-Proto} == '\''https'\''\" HTTPS=on" /etc/apache2/conf-enabled/security.conf
 ' || fail "Prod Apache config test or proxy module checks failed"
 pass "Prod Apache config syntax and remoteip/setenvif proxy directives verified"
 
