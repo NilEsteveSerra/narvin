@@ -1,0 +1,55 @@
+services:
+  caddy:
+    ports:
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN must be set}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL must be set}
+    volumes:
+      - ./infra/caddy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+    mem_limit: 256m
+    pids_limit: 128
+    restart: unless-stopped
+
+  zencart:
+    build:
+      target: prod
+      args:
+        ZC_ADMIN_DIR: ${ZC_ADMIN_DIR:?ZC_ADMIN_DIR must be set}
+    environment:
+      APP_ENV: production
+      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN must be set}
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,noexec,nosuid
+      - /var/run/apache2:uid=33,gid=33,mode=0755
+      - /var/lock/apache2:uid=33,gid=33,mode=0755
+    volumes:
+      - zencart_images:/var/www/html/images
+      - zencart_logs:/var/www/html/logs
+      - zencart_cache:/var/www/html/cache
+      - zencart_media:/var/www/html/media
+      - zencart_pub:/var/www/html/pub
+      - zencart_download:/var/www/html/download
+      - zencart_html_includes:/var/www/html/includes/languages/english/html_includes
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 128
+    restart: unless-stopped
+
+  mariadb:
+    mem_limit: 512m
+    pids_limit: 256
+    restart: unless-stopped
+
+volumes:
+  zencart_images:
+  zencart_logs:
+  zencart_cache:
+  zencart_media:
+  zencart_pub:
+  zencart_download:
+  zencart_html_includes:

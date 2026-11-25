@@ -1,0 +1,23 @@
+services:
+  caddy:
+    volumes:
+      - ./infra/caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+
+  zencart:
+    build:
+      target: dev
+    volumes:
+      - ./zencart:/var/www/html
+    environment:
+      XDEBUG_MODE: ${XDEBUG_MODE:-off}
+
+  mariadb:
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-3306}:3306"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - app
