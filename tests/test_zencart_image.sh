@@ -122,8 +122,8 @@ php_ini_check="$(docker run --rm --entrypoint "" "$PROD_IMAGE" php -r '
 ')"
 echo "$php_ini_check" | grep -q 'disable_functions=.*exec' || fail "disable_functions missing exec"
 echo "$php_ini_check" | grep -q 'disable_functions=.*shell_exec' || fail "disable_functions missing shell_exec"
-echo "$php_ini_check" | grep -Eq 'display_errors=(0|Off|)?$' || fail "display_errors must be off/0/empty in prod"
-echo "$php_ini_check" | grep -Eq 'expose_php=(0|Off|)?$' || fail "expose_php must be off/0/empty in prod"
+echo "$php_ini_check" | grep -Eq 'display_errors=(0|Off)?$' || fail "display_errors must be off/0/empty in prod"
+echo "$php_ini_check" | grep -Eq 'expose_php=(0|Off)?$' || fail "expose_php must be off/0/empty in prod"
 pass "Prod PHP INI hardening verified (disable_functions, display_errors, expose_php)"
 
 # 6. Verify prod entrypoint fails fast without /run/secrets/db_app_password
