@@ -1,0 +1,8 @@
+zencart/
+.env
+secrets/*.txt
+secrets/*.pem
+backups/
+.DS_Store
+.superpowers/
+*.log
