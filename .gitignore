@@ -1,4 +1,6 @@
 zencart/
+!infra/zencart/
+!infra/zencart/**
 .env
 secrets/*.txt
 secrets/*.pem
