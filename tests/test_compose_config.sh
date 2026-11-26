@@ -141,6 +141,13 @@ for net_name, subnet in [("edge", "172.28.10.0/24"), ("app", "172.28.20.0/24"), 
     ipam_cfg = net.get("ipam", {}).get("config", [])
     subnets = [c.get("subnet") for c in ipam_cfg if isinstance(c, dict)]
     assert subnet in subnets, f"Network {net_name} missing subnet {subnet}, got {subnets}"
+app_ipam = networks.get("app", {}).get("ipam", {}).get("config", [])
+assert app_ipam and app_ipam[0].get("ip_range") == "172.28.20.128/25", (
+    f"Expected networks.app.ipam.config[0].ip_range == 172.28.20.128/25, got {app_ipam}"
+)
+assert app_ipam[0].get("gateway") == "172.28.20.1", (
+    f"Expected networks.app.ipam.config[0].gateway == 172.28.20.1, got {app_ipam}"
+)
 assert networks["data"].get("internal") is True, f"networks.data.internal must be true, got {networks.get('data')}"
 
 caddy = services["caddy"]

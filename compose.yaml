@@ -111,6 +111,8 @@ networks:
     ipam:
       config:
         - subnet: 172.28.20.0/24
+          gateway: 172.28.20.1
+          ip_range: 172.28.20.128/25
   data:
     driver: bridge
     internal: true
