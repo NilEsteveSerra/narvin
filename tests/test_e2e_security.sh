@@ -425,7 +425,9 @@ db_net_name="$(cat "$TMP_DIR/db_network_name")"
 docker network inspect "$db_net_name" | python3 -c '
 import json, sys
 net = json.load(sys.stdin)[0]
-assert net.get("Internal") is True, f"Expected network {net.get(\"Name\")} Internal=true, got {net.get(\"Internal\")}"
+net_name = net.get("Name")
+is_internal = net.get("Internal")
+assert is_internal is True, f"Expected network {net_name} Internal=true, got {is_internal}"
 ' || fail "Prod mariadb network '$db_net_name' is not marked Internal=true"
 
 if compose_prod exec -T mariadb bash -c 'timeout 3 bash -c "</dev/tcp/1.1.1.1/80"' >/dev/null 2>&1; then
