@@ -9,6 +9,8 @@ docs
 tests
 
 zencart/.git
+zencart/zc_install
+zencart/logs/*.log
 zencart/not_for_release
 zencart/.github
 zencart/.agents
@@ -23,7 +25,7 @@ zencart/AGENTS.md
 zencart/CLAUDE*.md
 zencart/.php-cs-fixer.dist.php
 zencart/includes/configure.php
-zencart/includes/local/configure.php
+zencart/includes/local/configure*.php
 zencart/admin/includes/configure.php
 zencart/admin/includes/local/configure*.php
 zencart/vendor

@@ -23,19 +23,19 @@ for f in "$DEV_CADDYFILE" "$PROD_CADDYFILE" "$SERVICES_DIR/.gitkeep" "$SERVICES_
 done
 pass "All required Caddy configuration and services.d files exist"
 
-# 2. Verify Caddyfile.dev directives
-grep -qE '^\s*local_certs\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing local_certs"
-grep -qE '^\{\s*\$SITE_DOMAIN:localhost\s*\}\s*\{' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing {\$SITE_DOMAIN:localhost} site block"
-grep -qE '^\s*tls\s+internal\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing tls internal"
-grep -qE '^\s*encode\s+zstd\s+gzip\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing encode zstd gzip"
-grep -qE '^\s*import\s+/etc/caddy/services\.d/\*\.caddy\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing import /etc/caddy/services.d/*.caddy"
-grep -qE '^\s*reverse_proxy\s+zencart:8080\s*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing reverse_proxy zencart:8080"
+# 2. Verify Caddyfile.dev directives (POSIX ERE [[:space:]])
+grep -qE '^[[:space:]]*local_certs[[:space:]]*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing local_certs"
+grep -qE '^\{[[:space:]]*\$SITE_DOMAIN:localhost[[:space:]]*\}[[:space:]]*\{' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing {\$SITE_DOMAIN:localhost} site block"
+grep -qE '^[[:space:]]*tls[[:space:]]+internal[[:space:]]*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing tls internal"
+grep -qE '^[[:space:]]*encode[[:space:]]+zstd[[:space:]]+gzip[[:space:]]*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing encode zstd gzip"
+grep -qE '^[[:space:]]*import[[:space:]]+/etc/caddy/services\.d/\*\.caddy[[:space:]]*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing import /etc/caddy/services.d/*.caddy"
+grep -qE '^[[:space:]]*reverse_proxy[[:space:]]+zencart:8080[[:space:]]*$' "$DEV_CADDYFILE" || fail "$DEV_CADDYFILE missing reverse_proxy zencart:8080"
 pass "Caddyfile.dev contains expected development directives"
 
 # 3. Verify Caddyfile.prod hardening directives & comments
-grep -qE '^\s*email\s+\{\$ACME_EMAIL\}\s*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing email {\$ACME_EMAIL}"
-grep -qE '^\{\s*\$SITE_DOMAIN\s*\}\s*\{' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing {\$SITE_DOMAIN} site block"
-grep -qE '^\s*max_size\s+25MB\s*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing request_body max_size 25MB"
+grep -qE '^[[:space:]]*email[[:space:]]+\{\$ACME_EMAIL\}[[:space:]]*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing email {\$ACME_EMAIL}"
+grep -qE '^\{[[:space:]]*\$SITE_DOMAIN[[:space:]]*\}[[:space:]]*\{' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing {\$SITE_DOMAIN} site block"
+grep -qE '^[[:space:]]*max_size[[:space:]]+25MB[[:space:]]*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing request_body max_size 25MB"
 
 for header_directive in \
   "Strict-Transport-Security" \
@@ -49,29 +49,30 @@ for header_directive in \
     || fail "$PROD_CADDYFILE missing security header directive: $header_directive"
 done
 
-grep -qE '^\s*path\s+.*(/zc_install\*).*\*\.sql.*\*\.bak.*\*\.log' "$PROD_CADDYFILE" \
+grep -qE '^[[:space:]]*path[[:space:]]+.*(/zc_install\*).*\*\.sql.*\*\.bak.*\*\.log' "$PROD_CADDYFILE" \
   || fail "$PROD_CADDYFILE missing @blocked path rules for /zc_install*, *.sql, *.bak, *.log"
 
-grep -qE '^\s*path\s+/\.\*' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing @dotfiles path /.* rule"
-grep -qE '^\s*not\s+path\s+/\.well-known/acme-challenge/\*\s*$' "$PROD_CADDYFILE" \
+grep -qE '^[[:space:]]*path[[:space:]]+/\.\*' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing @dotfiles path /.* rule"
+grep -qE '^[[:space:]]*not[[:space:]]+path[[:space:]]+/\.well-known/acme-challenge/\*[[:space:]]*$' "$PROD_CADDYFILE" \
   || fail "$PROD_CADDYFILE missing ACME HTTP-01 exclusion (not path /.well-known/acme-challenge/*)"
 
 # Ensure trusted_proxies is NOT actively enabled (must only appear in comments, if at all)
-if grep -vE '^\s*#' "$PROD_CADDYFILE" | grep -q 'trusted_proxies'; then
+if grep -vE '^[[:space:]]*#' "$PROD_CADDYFILE" | grep -q 'trusted_proxies'; then
   fail "$PROD_CADDYFILE must NOT enable trusted_proxies actively (direct internet edge default)"
 fi
-grep -qE '^\s*#.*trusted_proxies' "$PROD_CADDYFILE" \
+grep -qE '^[[:space:]]*#.*trusted_proxies' "$PROD_CADDYFILE" \
   || fail "$PROD_CADDYFILE should document commented optional trusted_proxies snippet for Cloudflare/CDN"
 
 # Ensure optional admin IP allowlist is commented out so empty ADMIN_ALLOWED_IPS passes caddy validate
-if grep -vE '^\s*#' "$PROD_CADDYFILE" | grep -q 'ADMIN_ALLOWED_IPS'; then
+if grep -vE '^[[:space:]]*#' "$PROD_CADDYFILE" | grep -q 'ADMIN_ALLOWED_IPS'; then
   fail "$PROD_CADDYFILE must keep ADMIN_ALLOWED_IPS allowlist commented out by default"
 fi
-grep -qE '^\s*#.*ZC_ADMIN_DIR' "$PROD_CADDYFILE" \
+grep -qE '^[[:space:]]*#.*ZC_ADMIN_DIR' "$PROD_CADDYFILE" \
   || fail "$PROD_CADDYFILE should include commented optional /{\$ZC_ADMIN_DIR}/* IP allowlist hook"
 
-grep -qE '^\s*import\s+/etc/caddy/services\.d/\*\.caddy\s*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing import /etc/caddy/services.d/*.caddy"
-grep -qE '^\s*reverse_proxy\s+zencart:8080\s*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing reverse_proxy zencart:8080"
+grep -qE '^[[:space:]]*import[[:space:]]+/etc/caddy/services\.d/\*\.caddy[[:space:]]*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing import /etc/caddy/services.d/*.caddy"
+grep -qE '^[[:space:]]*handle[[:space:]]*\{[[:space:]]*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE should wrap fallback reverse_proxy in handle { ... }"
+grep -qE '^[[:space:]]*reverse_proxy[[:space:]]+zencart:8080[[:space:]]*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing reverse_proxy zencart:8080"
 pass "Caddyfile.prod passes all static hardening checks"
 
 # 4. Verify services.d/README.md documents drop-in usage

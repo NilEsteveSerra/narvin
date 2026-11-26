@@ -2,7 +2,9 @@
 	email {$ACME_EMAIL}
 	# Direct internet edge by default: trusted_proxies is intentionally NOT enabled.
 	# Enabling trusted_proxies without an upstream proxy allows clients to spoof
-	# X-Forwarded-For / X-Forwarded-Proto. Only enable if placed behind Cloudflare/CDN:
+	# X-Forwarded-For / X-Forwarded-Proto. Only enable if placed behind Cloudflare/CDN,
+	# and include the full Cloudflare IPv4 and IPv6 CIDR list (see https://www.cloudflare.com/ips/)
+	# rather than this truncated example:
 	# servers {
 	# 	trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22
 	# }
@@ -50,5 +52,7 @@
 
 	import /etc/caddy/services.d/*.caddy
 
-	reverse_proxy zencart:8080
+	handle {
+		reverse_proxy zencart:8080
+	}
 }

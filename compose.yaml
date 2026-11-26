@@ -15,6 +15,7 @@ services:
       SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
       ACME_EMAIL: ${ACME_EMAIL:-admin@example.com}
       ZC_ADMIN_DIR: ${ZC_ADMIN_DIR:-change_me_admin_panel}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-}
     volumes:
       - ./infra/caddy/services.d:/etc/caddy/services.d:ro
       - caddy_data:/data

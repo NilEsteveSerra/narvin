@@ -10,6 +10,8 @@ HTTP_PORT="${E2E_HTTP_PORT:-18080}"
 HTTPS_PORT="${E2E_HTTPS_PORT:-18443}"
 DEV_DB_PORT="${E2E_DEV_DB_PORT:-13306}"
 ZC_ADMIN_DIR="narvin_ctrl_9x"
+E2E_DB_NAME="zencart"
+E2E_DB_USER="zencart_app"
 
 TMP_DIR="$(mktemp -d)"
 TEMP_HOST_FILES=()
@@ -23,6 +25,15 @@ pass() {
   echo "PASS: $*"
 }
 
+file_mode() {
+  local path="$1"
+  if stat -f '%Lp' "$path" >/dev/null 2>&1; then
+    stat -f '%Lp' "$path"
+  else
+    stat -c '%a' "$path"
+  fi
+}
+
 if [[ "$TMP_DIR" == *[[:space:]]* ]]; then
   fail "Temporary directory path must not contain whitespace: $TMP_DIR"
 fi
@@ -33,11 +44,11 @@ COMPOSE_STR=""
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
   COMPOSE_ARR=(docker compose)
   COMPOSE_STR="docker compose"
-elif command -v docker-compose >/dev/null 2>&1; then
+elif command -v docker-compose >/dev/null 2>&1 && docker-compose version 2>/dev/null | grep -qE '(v2\.|version 2\.)'; then
   COMPOSE_ARR=(docker-compose)
   COMPOSE_STR="docker-compose"
 else
-  fail "Neither 'docker compose' nor 'docker-compose' is available"
+  fail "Neither 'docker compose' nor standalone 'docker-compose' v2 is available"
 fi
 
 for req_cmd in curl python3 git; do
@@ -82,6 +93,8 @@ cleanup() {
   fi
   rm -rf "$TMP_DIR"
 }
+trap 'exit 130' INT
+trap 'exit 143' TERM
 trap cleanup EXIT
 
 wait_for_healthy() {
@@ -148,8 +161,8 @@ ACME_EMAIL=ops@example.com
 HTTP_PORT=${HTTP_PORT}
 HTTPS_PORT=${HTTPS_PORT}
 PHP_VERSION=8.4
-DB_NAME=zencart
-DB_USER=zencart_app
+DB_NAME=${E2E_DB_NAME}
+DB_USER=${E2E_DB_USER}
 DEV_DB_PORT=${DEV_DB_PORT}
 ZC_ADMIN_DIR=${ZC_ADMIN_DIR}
 XDEBUG_MODE=off
@@ -162,8 +175,8 @@ ACME_EMAIL=ops@example.com
 HTTP_PORT=${HTTP_PORT}
 HTTPS_PORT=${HTTPS_PORT}
 PHP_VERSION=8.4
-DB_NAME=zencart
-DB_USER=zencart_app
+DB_NAME=${E2E_DB_NAME}
+DB_USER=${E2E_DB_USER}
 DEV_DB_PORT=${DEV_DB_PORT}
 ZC_ADMIN_DIR=${ZC_ADMIN_DIR}
 XDEBUG_MODE=off
@@ -322,40 +335,107 @@ if compose_prod exec -T zencart touch /var/www/html/test_ro.php >/dev/null 2>&1;
 fi
 pass "Prod zencart runs as non-root UID 33 with read-only rootfs"
 
-# Review Focus #5: /var/www/html/images is writable AND seeded from /opt/zencart-seed/images
+# Review Focus #5: /var/www/html/images (and all 7 writable volumes) are writable AND seeded
 compose_prod exec -T zencart sh -eu -c '
   touch /var/www/html/images/_narvin_write_check
   rm -f /var/www/html/images/_narvin_write_check
   test -f /var/www/html/images/.htaccess
+  for ht_dir in images logs cache media pub download; do
+    test -f "/var/www/html/${ht_dir}/.htaccess"
+  done
   seed_count="$(find /opt/zencart-seed/images -type f | wc -l | tr -d " ")"
   live_count="$(find /var/www/html/images -type f | wc -l | tr -d " ")"
   if [ "$seed_count" -eq 0 ] || [ "$live_count" -lt "$seed_count" ]; then
     echo "Expected seeded images >= $seed_count, got $live_count" >&2
     exit 1
   fi
-' || fail "Prod /var/www/html/images writability or seed verification failed"
-pass "Prod /var/www/html/images is writable and contains seeded assets from /opt/zencart-seed/images"
+' || fail "Prod /var/www/html/images writability or writable volume .htaccess seed verification failed"
+pass "Prod writable volumes are writable and retain seeded .htaccess + assets"
 
-# Verify scripts/db-init-prod.sh initializes MariaDB schema and refuses second run without --force
+# Verify scripts/db-init-prod.sh initializes MariaDB schema with InnoDB + hardened admin/config and refuses second run without --force
+E2E_ADMIN_PW_FILE="$TMP_DIR/zc_admin_password.txt"
+printf 'NarvinE2eStrongPass!2026\n' > "$E2E_ADMIN_PW_FILE"
+chmod 0600 "$E2E_ADMIN_PW_FILE"
+
 PROD_COMPOSE_STR="${COMPOSE_STR} -p ${PROD_PROJECT} --env-file ${PROD_ENV} -f compose.yaml -f compose.prod.yaml -f ${PROD_OVERRIDE}"
-ENV_FILE="$PROD_ENV" SECRETS_DIR="$SECRETS_DIR" COMPOSE_CMD="$PROD_COMPOSE_STR" \
+ENV_FILE="$PROD_ENV" \
+  SECRETS_DIR="$SECRETS_DIR" \
+  COMPOSE_CMD="$PROD_COMPOSE_STR" \
+  ZC_ADMIN_USER="narvin_e2e_admin" \
+  ZC_ADMIN_PASSWORD_FILE="$E2E_ADMIN_PW_FILE" \
   ./scripts/db-init-prod.sh || fail "scripts/db-init-prod.sh failed on initial run against live MariaDB"
 
 prod_table_count="$(
   compose_prod exec -T mariadb sh -c \
     'MYSQL_PWD="$(cat /run/secrets/db_app_password)" exec mariadb -N -s -u "$1" "$2" -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE();"' \
-    _ "zencart_app" "zencart"
+    _ "$E2E_DB_USER" "$E2E_DB_NAME"
 )"
 prod_table_count="${prod_table_count//[[:space:]]/}"
 [[ "$prod_table_count" =~ ^[0-9]+$ && "$prod_table_count" -gt 0 ]] || fail "Expected >0 Zen Cart tables after db-init-prod.sh, got '${prod_table_count}'"
 
+myisam_count="$(
+  compose_prod exec -T mariadb sh -c \
+    'MYSQL_PWD="$(cat /run/secrets/db_app_password)" exec mariadb -N -s -u "$1" "$2" -e "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND (ENGINE = '\''MyISAM'\'' OR (TABLE_TYPE = '\''BASE TABLE'\'' AND ENGINE <> '\''InnoDB'\''));"' \
+    _ "$E2E_DB_USER" "$E2E_DB_NAME"
+)"
+myisam_count="${myisam_count//[[:space:]]/}"
+[[ "$myisam_count" == "0" ]] || fail "Expected all tables in '${E2E_DB_NAME}' to use InnoDB (0 MyISAM/non-InnoDB), got '${myisam_count}'"
+
+admin_row="$(
+  compose_prod exec -T mariadb sh -c \
+    'MYSQL_PWD="$(cat /run/secrets/db_app_password)" exec mariadb -N -s -u "$1" "$2" -e "SELECT admin_name, admin_email, admin_pass, CAST(pwd_last_change_date AS CHAR), reset_token FROM admin WHERE admin_id = 1;"' \
+    _ "$E2E_DB_USER" "$E2E_DB_NAME"
+)"
+IFS=$'\t' read -r db_admin_name db_admin_email db_admin_pass db_pwd_changed db_reset_token <<<"$admin_row"
+[[ "$db_admin_name" == "narvin_e2e_admin" ]] || fail "Expected admin_id=1 admin_name='narvin_e2e_admin', got '${db_admin_name}'"
+[[ "$db_admin_email" == "ops@example.com" ]] || fail "Expected admin_id=1 admin_email='ops@example.com', got '${db_admin_email}'"
+[[ "$db_admin_pass" != "351683ea4e19efe34874b501fdbf9792:9b" ]] || fail "Default salted MD5 password hash is still active for admin_id=1"
+[[ "$db_admin_pass" == \$2y\$* || "$db_admin_pass" == \$2a\$* || "$db_admin_pass" == \$argon2* ]] || fail "Expected bcrypt/Argon2 admin_pass hash, got '${db_admin_pass}'"
+[[ "$db_pwd_changed" != "0001-01-01 00:00:00" ]] || fail "Expected pwd_last_change_date updated from 0001-01-01 00:00:00"
+[[ -z "$db_reset_token" ]] || fail "Expected empty reset_token, got '${db_reset_token}'"
+
+cfg_rows="$(
+  compose_prod exec -T mariadb sh -c \
+    'MYSQL_PWD="$(cat /run/secrets/db_app_password)" exec mariadb -N -s -u "$1" "$2" -e "SELECT configuration_key, configuration_value FROM configuration WHERE configuration_key IN ('\''SESSION_WRITE_DIRECTORY'\'', '\''EMAIL_TRANSPORT'\'', '\''SSLPWSTATUSCHECK'\'', '\''STORE_OWNER_EMAIL_ADDRESS'\'', '\''EMAIL_FROM'\'');"' \
+    _ "$E2E_DB_USER" "$E2E_DB_NAME"
+)"
+printf '%s\n' "$cfg_rows" | grep -qxF $'SESSION_WRITE_DIRECTORY\t/var/www/html/cache' || fail "Unexpected SESSION_WRITE_DIRECTORY in DB: $cfg_rows"
+printf '%s\n' "$cfg_rows" | grep -qxF $'EMAIL_TRANSPORT\tsmtpauth' || fail "Unexpected EMAIL_TRANSPORT in DB: $cfg_rows"
+printf '%s\n' "$cfg_rows" | grep -qxF $'SSLPWSTATUSCHECK\t1:1' || fail "Unexpected SSLPWSTATUSCHECK in DB: $cfg_rows"
+printf '%s\n' "$cfg_rows" | grep -qxF $'STORE_OWNER_EMAIL_ADDRESS\tops@example.com' || fail "Unexpected STORE_OWNER_EMAIL_ADDRESS in DB: $cfg_rows"
+printf '%s\n' "$cfg_rows" | grep -qxF $'EMAIL_FROM\tops@example.com' || fail "Unexpected EMAIL_FROM in DB: $cfg_rows"
+
 set +e
-ENV_FILE="$PROD_ENV" SECRETS_DIR="$SECRETS_DIR" COMPOSE_CMD="$PROD_COMPOSE_STR" \
+ENV_FILE="$PROD_ENV" \
+  SECRETS_DIR="$SECRETS_DIR" \
+  COMPOSE_CMD="$PROD_COMPOSE_STR" \
+  ZC_ADMIN_USER="narvin_e2e_admin" \
+  ZC_ADMIN_PASSWORD_FILE="$E2E_ADMIN_PW_FILE" \
   ./scripts/db-init-prod.sh >/dev/null 2>&1
 second_init_rc=$?
 set -e
 [[ "$second_init_rc" -ne 0 ]] || fail "Expected scripts/db-init-prod.sh without --force to abort non-zero on populated DB"
-pass "scripts/db-init-prod.sh initialized ${prod_table_count} tables and refused unforced re-init"
+pass "scripts/db-init-prod.sh initialized ${prod_table_count} InnoDB tables, hardened admin + config, and refused unforced re-init"
+
+# Run scripts/db-backup.sh against live prod mariadb and verify 0600 valid gzip dump
+E2E_BACKUPS_DIR="$TMP_DIR/backups"
+ENV_FILE="$PROD_ENV" \
+  SECRETS_DIR="$SECRETS_DIR" \
+  BACKUPS_DIR="$E2E_BACKUPS_DIR" \
+  COMPOSE_CMD="$PROD_COMPOSE_STR" \
+  ./scripts/db-backup.sh || fail "scripts/db-backup.sh failed against live prod mariadb"
+
+shopt -s nullglob
+e2e_backups=("$E2E_BACKUPS_DIR"/"${E2E_DB_NAME}"_*.sql.gz)
+shopt -u nullglob
+[[ "${#e2e_backups[@]}" -eq 1 ]] || fail "Expected 1 backup file in $E2E_BACKUPS_DIR, found ${#e2e_backups[@]}"
+e2e_backup_file="${e2e_backups[0]}"
+TEMP_HOST_FILES+=("$e2e_backup_file")
+[[ -s "$e2e_backup_file" ]] || fail "Backup file is empty: $e2e_backup_file"
+[[ "$(file_mode "$e2e_backup_file")" == "600" ]] || fail "Expected 0600 permissions on backup file, got $(file_mode "$e2e_backup_file")"
+gzip -t "$e2e_backup_file" || fail "Prod backup file failed gzip -t integrity check"
+gzip -dc "$e2e_backup_file" | grep -q "ENGINE=InnoDB" || fail "Prod backup SQL missing ENGINE=InnoDB"
+pass "scripts/db-backup.sh created valid 0600 gzipped InnoDB backup against live prod mariadb"
 
 # Verify .htaccess + Caddy security via HTTPS
 zc_install_prod_code="$(http_status_https "https://localhost:${HTTPS_PORT}/zc_install/")"
@@ -368,8 +448,18 @@ git_head_code="$(http_status_https "https://localhost:${HTTPS_PORT}/.git/HEAD")"
 includes_cfg_code="$(http_status_https "https://localhost:${HTTPS_PORT}/includes/configure.php")"
 [[ "$includes_cfg_code" == "403" ]] || fail "Expected 403 for prod /includes/configure.php, got ${includes_cfg_code}"
 
+download_code="$(http_status_https "https://localhost:${HTTPS_PORT}/download/")"
+[[ "$download_code" == "403" ]] || fail "Expected 403 for prod /download/, got ${download_code}"
+
+cache_code="$(http_status_https "https://localhost:${HTTPS_PORT}/cache/")"
+[[ "$cache_code" == "403" ]] || fail "Expected 403 for prod /cache/, got ${cache_code}"
+
 admin_code="$(http_status_https "https://localhost:${HTTPS_PORT}/admin/")"
 [[ "$admin_code" == "404" ]] || fail "Expected 404 for prod /admin/, got ${admin_code}"
+
+renamed_admin_code="$(http_status_https "https://localhost:${HTTPS_PORT}/${ZC_ADMIN_DIR}/")"
+[[ "$renamed_admin_code" == "200" || "$renamed_admin_code" == "302" ]] \
+  || fail "Expected 200 or 302 for prod /${ZC_ADMIN_DIR}/, got ${renamed_admin_code}"
 
 # Write probe_prod.php inside writable /var/www/html/images and confirm .htaccess blocks execution
 compose_prod exec -T zencart sh -eu -c 'printf "<?php echo \"NARVIN_PROD_PROBE_EXECUTED\";\n" > /var/www/html/images/probe_prod.php'
@@ -380,7 +470,7 @@ compose_prod exec -T zencart rm -f /var/www/html/images/probe_prod.php
 if grep -q "NARVIN_PROD_PROBE_EXECUTED" "$prod_img_body" 2>/dev/null; then
   fail "Prod /images/ executed PHP probe instead of returning 403"
 fi
-pass "Prod Caddy + .htaccess block /zc_install/ (${zc_install_prod_code}), /.git/HEAD (403), /includes/configure.php (403), /admin/ (404), and PHP in /images/ (403)"
+pass "Prod Caddy + .htaccess block /zc_install/ (${zc_install_prod_code}), /.git/HEAD (403), /includes/configure.php (403), /download/ (403), /cache/ (403), /admin/ (404), PHP in /images/ (403), and serve /${ZC_ADMIN_DIR}/ (${renamed_admin_code})"
 
 # Verify storefront HTTP 200 and Caddy security headers
 prod_headers_raw="$TMP_DIR/prod_root.headers"
@@ -472,7 +562,8 @@ foreach (["198.51.100.50", "127.0.0.1"] as $untrustedPeer) {
 }
 ' || fail "Prod Request::isSecure() trusted proxy verification failed"
 
-# Also confirm Apache runtime modules + SetEnvIfExpr directive and localhost HTTP behavior in prod container
+# Confirm Apache runtime SetEnvIfExpr via live HTTP requests:
+# define_page_4.php lives in writable zencart_html_includes volume and has not been loaded by OPcache yet.
 compose_prod exec -T zencart sh -eu -c '
   apache2ctl -M 2>/dev/null | grep -q "setenvif_module"
   apache2ctl -M 2>/dev/null | grep -q "remoteip_module"
@@ -480,8 +571,28 @@ compose_prod exec -T zencart sh -eu -c '
   grep -qxF "SetEnvIfExpr \"%{CONN_REMOTE_ADDR} == '\''172.28.20.2'\'' && %{HTTP:X-Forwarded-Proto} == '\''https'\''\" HTTPS=on" /etc/apache2/conf-enabled/security.conf
   code="$(curl -sS -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" http://127.0.0.1:8080/)"
   [ "$code" = "200" ]
-' || fail "Prod Apache SetEnvIfExpr / RemoteIPInternalProxy verification failed"
-pass "Prod zencart trusts X-Forwarded-Proto: https ONLY from 172.28.20.2"
+  p4="/var/www/html/includes/languages/english/html_includes/responsive_classic/define_page_4.php"
+  cp "$p4" /tmp/define_page_4.php.bak
+  printf "<?php echo \"NARVIN_PROD_HTTPS=\" . (\$_SERVER[\"HTTPS\"] ?? \"\") . \"|\"; ?>\n" > "$p4"
+' || fail "Prod Apache SetEnvIfExpr prep failed"
+
+prod_caddy_p4="$(curl -k -fsS "https://localhost:${HTTPS_PORT}/index.php?main_page=page_4")"
+prod_spoof_p4="$(compose_prod exec -T zencart curl -sS -w '\nHTTP_CODE=%{http_code}\n' -H "X-Forwarded-Proto: https" "http://127.0.0.1:8080/index.php?main_page=page_4")"
+
+compose_prod exec -T zencart sh -eu -c '
+  mv /tmp/define_page_4.php.bak /var/www/html/includes/languages/english/html_includes/responsive_classic/define_page_4.php
+' || true
+
+echo "$prod_caddy_p4" | grep -qF "NARVIN_PROD_HTTPS=on|" \
+  || fail "Expected PHP to see HTTPS=on when proxied via prod Caddy (172.28.20.2)"
+echo "$prod_spoof_p4" | grep -qxF "HTTP_CODE=200" \
+  || fail "Expected HTTP 200 on direct 127.0.0.1:8080 request inside prod zencart"
+echo "$prod_spoof_p4" | grep -qF "NARVIN_PROD_HTTPS=|" \
+  || fail "Expected PHP to see empty HTTPS= on direct 127.0.0.1:8080 spoofed X-Forwarded-Proto request"
+if echo "$prod_spoof_p4" | grep -qF "NARVIN_PROD_HTTPS=on|"; then
+  fail "Prod Apache wrongly trusted spoofed X-Forwarded-Proto: https from 127.0.0.1"
+fi
+pass "Prod zencart trusts X-Forwarded-Proto: https ONLY from 172.28.20.2 (Caddy HTTPS=on; direct 127.0.0.1 HTTPS=)"
 
 # Tear down prod stack explicitly and confirm zero leftover containers/volumes for test projects
 compose_prod down -v --remove-orphans

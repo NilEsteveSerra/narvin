@@ -5,6 +5,7 @@ services:
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN must be set}
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL must be set}
+      ZC_ADMIN_DIR: ${ZC_ADMIN_DIR:?ZC_ADMIN_DIR must be set}
     volumes:
       - ./infra/caddy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
     mem_limit: 256m
@@ -21,9 +22,9 @@ services:
       SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN must be set}
     read_only: true
     tmpfs:
-      - /tmp:mode=1777,noexec,nosuid
-      - /var/run/apache2:uid=33,gid=33,mode=0755
-      - /var/lock/apache2:uid=33,gid=33,mode=0755
+      - /tmp:mode=1777,noexec,nosuid,nodev,size=64m
+      - /var/run/apache2:uid=33,gid=33,mode=0755,size=8m
+      - /var/lock/apache2:uid=33,gid=33,mode=0755,size=8m
     volumes:
       - zencart_images:/var/www/html/images
       - zencart_logs:/var/www/html/logs

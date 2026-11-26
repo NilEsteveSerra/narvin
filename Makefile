@@ -1,12 +1,12 @@
 SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 
-COMPOSE ?= $(shell if docker compose version >/dev/null 2>&1; then echo "docker compose"; elif command -v docker-compose >/dev/null 2>&1; then echo "docker-compose"; else echo "docker compose"; fi)
+COMPOSE ?= $(shell if docker compose version >/dev/null 2>&1; then echo "docker compose"; elif command -v docker-compose >/dev/null 2>&1 && docker-compose version 2>/dev/null | grep -qE '(v2\.|version 2\.)'; then echo "docker-compose"; else echo "docker compose"; fi)
 
 DEV_FILES := -f compose.yaml -f compose.dev.yaml
 PROD_FILES := -f compose.yaml -f compose.prod.yaml
 
-.PHONY: help init dev-up dev-down prod-build prod-up prod-down logs db-init-prod db-backup validate test
+.PHONY: help init dev-up dev-down prod-build prod-up prod-down logs logs-dev logs-prod db-init-prod db-backup validate test
 
 help:
 	@echo "Narvin Docker Platform Targets:"
@@ -16,7 +16,9 @@ help:
 	@echo "  prod-build    Build hardened production image"
 	@echo "  prod-up       Start hardened production stack"
 	@echo "  prod-down     Stop production stack"
-	@echo "  logs          Follow container logs"
+	@echo "  logs          Follow container logs (dev by default, prod when SITE_DOMAIN != localhost)"
+	@echo "  logs-dev      Follow development container logs"
+	@echo "  logs-prod     Follow production container logs"
 	@echo "  db-init-prod  Import Zen Cart schema into running MariaDB (one-off)"
 	@echo "  db-backup     Create gzipped MariaDB backup in backups/"
 	@echo "  validate      Validate dev and prod Compose configurations"
@@ -47,7 +49,17 @@ prod-down:
 	$(COMPOSE) $(PROD_FILES) down
 
 logs:
-	$(COMPOSE) -f compose.yaml logs -f --tail=100
+	@if [ -f .env ] && grep -Eq '^[[:space:]]*SITE_DOMAIN[[:space:]]*=[[:space:]]*[^#[:space:]]+' .env && ! grep -Eq '^[[:space:]]*SITE_DOMAIN[[:space:]]*=[[:space:]]*localhost([[:space:]]*(#.*)?)?$$' .env; then \
+		$(COMPOSE) $(PROD_FILES) logs -f --tail=100; \
+	else \
+		$(COMPOSE) $(DEV_FILES) logs -f --tail=100; \
+	fi
+
+logs-dev:
+	$(COMPOSE) $(DEV_FILES) logs -f --tail=100
+
+logs-prod:
+	$(COMPOSE) $(PROD_FILES) logs -f --tail=100
 
 db-init-prod:
 	@test -f .env || { echo "Error: .env missing. Run 'make init' first." >&2; exit 1; }

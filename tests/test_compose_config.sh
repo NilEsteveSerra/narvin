@@ -26,7 +26,7 @@ done
 pass "All required Compose files and Makefile exist"
 
 # 2. Verify make -n targets succeed without requiring .env or secrets on disk
-for target in init dev-up dev-down prod-build prod-up prod-down logs db-init-prod db-backup validate test; do
+for target in init dev-up dev-down prod-build prod-up prod-down logs logs-dev logs-prod db-init-prod db-backup validate test; do
   make -n "$target" >/dev/null || fail "make -n $target failed"
 done
 
@@ -36,16 +36,19 @@ if [[ "$validate_dry_run" != *"docker compose"* && "$validate_dry_run" != *"dock
 fi
 echo "$validate_dry_run" | grep -q "compose.dev.yaml" || fail "make -n validate missing compose.dev.yaml"
 echo "$validate_dry_run" | grep -q "compose.prod.yaml" || fail "make -n validate missing compose.prod.yaml"
+make -n logs-dev | grep -q "compose.dev.yaml" || fail "make -n logs-dev missing compose.dev.yaml"
+make -n logs-prod | grep -q "compose.prod.yaml" || fail "make -n logs-prod missing compose.prod.yaml"
+grep -qF 'docker-compose version' Makefile && grep -qF 'version 2\.' Makefile || fail "Makefile must verify standalone docker-compose is v2"
 pass "make -n validate and all Makefile targets succeed cleanly"
 
 # 3. Detect Compose CLI (docker compose plugin vs standalone docker-compose v2)
 COMPOSE_ARR=()
 if docker compose version >/dev/null 2>&1; then
   COMPOSE_ARR=(docker compose)
-elif command -v docker-compose >/dev/null 2>&1; then
+elif command -v docker-compose >/dev/null 2>&1 && docker-compose version 2>/dev/null | grep -qE '(v2\.|version 2\.)'; then
   COMPOSE_ARR=(docker-compose)
 else
-  fail "Neither 'docker compose' nor 'docker-compose' is available"
+  fail "Neither 'docker compose' nor standalone 'docker-compose' v2 is available"
 fi
 
 # 4. Create isolated temp .env and temp secret files (never mutate repo state)
@@ -65,7 +68,7 @@ DB_USER=zencart_app
 DEV_DB_PORT=13306
 ZC_ADMIN_DIR=narvin_ctrl_9x
 XDEBUG_MODE=debug,develop
-ADMIN_ALLOWED_IPS=
+ADMIN_ALLOWED_IPS=203.0.113.10/32
 EOF
 
 # 5. Validate and inspect rendered DEV config
@@ -97,6 +100,10 @@ zc_mounts = {v.get("target"): v for v in zencart.get("volumes", []) if isinstanc
 assert "/var/www/html" in zc_mounts, f"Dev zencart missing /var/www/html bind mount: {zc_mounts}"
 
 caddy = services["caddy"]
+caddy_env = caddy.get("environment", {})
+assert caddy_env.get("ADMIN_ALLOWED_IPS") == "203.0.113.10/32", (
+    f"Expected ADMIN_ALLOWED_IPS forwarded to dev caddy, got {caddy_env}"
+)
 caddy_mounts = {v.get("target"): v for v in caddy.get("volumes", []) if isinstance(v, dict)}
 assert "/etc/caddy/Caddyfile" in caddy_mounts
 assert "Caddyfile.dev" in caddy_mounts["/etc/caddy/Caddyfile"].get("source", "")
@@ -151,6 +158,13 @@ assert app_ipam[0].get("gateway") == "172.28.20.1", (
 assert networks["data"].get("internal") is True, f"networks.data.internal must be true, got {networks.get('data')}"
 
 caddy = services["caddy"]
+caddy_env = caddy.get("environment", {})
+assert "ADMIN_ALLOWED_IPS" in caddy_env and caddy_env.get("ADMIN_ALLOWED_IPS") == "203.0.113.10/32", (
+    f"Expected ADMIN_ALLOWED_IPS forwarded to prod caddy, got {caddy_env}"
+)
+assert caddy_env.get("ZC_ADMIN_DIR") == "narvin_ctrl_9x", (
+    f"Expected ZC_ADMIN_DIR=narvin_ctrl_9x forwarded to prod caddy, got {caddy_env}"
+)
 caddy_nets = caddy.get("networks", {})
 assert set(caddy_nets.keys()) == {"edge", "app"}, f"Caddy networks must be edge and app, got {set(caddy_nets.keys())}"
 assert caddy_nets.get("app", {}).get("ipv4_address") == "172.28.20.2", (
@@ -209,7 +223,24 @@ tmpfs_str = " ".join(str(t) for t in zc_tmpfs)
 for tp in ["/tmp", "/var/run/apache2", "/var/lock/apache2"]:
     assert tp in tmpfs_str, f"Zencart missing tmpfs mount {tp}: {zc_tmpfs}"
 assert "uid=33" in tmpfs_str and "gid=33" in tmpfs_str, f"Apache tmpfs mounts should specify uid=33,gid=33: {zc_tmpfs}"
+assert "nodev" in tmpfs_str and "size=64m" in tmpfs_str and "size=8m" in tmpfs_str, (
+    f"tmpfs mounts should specify size= caps and nodev: {zc_tmpfs}"
+)
 ' <<<"$prod_json" || fail "Rendered prod Compose assertions failed"
-pass "Rendered prod config validates cleanly and meets all segmentation & hardening assertions"
+
+# 7. Verify prod config requires ZC_ADMIN_DIR
+grep -v '^ZC_ADMIN_DIR=' "$TMP_DIR/.env" > "$TMP_DIR/.env.no_admin"
+set +e
+SECRETS_DIR="$TMP_DIR/secrets" \
+  "${COMPOSE_ARR[@]}" \
+  --env-file "$TMP_DIR/.env.no_admin" \
+  -f compose.yaml \
+  -f compose.prod.yaml \
+  config -q >/dev/null 2>&1
+no_admin_rc=$?
+set -e
+[[ "$no_admin_rc" -ne 0 ]] || fail "Prod Compose config should fail when ZC_ADMIN_DIR is unset"
+
+pass "Rendered prod config validates cleanly and meets all segmentation, env forwarding & hardening assertions"
 
 echo "ALL COMPOSE CONFIG TESTS PASSED"

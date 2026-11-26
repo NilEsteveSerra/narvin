@@ -20,16 +20,16 @@ load_env_file() {
   done < "$env_file"
 }
 
-# Populate COMPOSE_ARR from COMPOSE_CMD override or auto-detect docker compose / docker-compose.
+# Populate COMPOSE_ARR from COMPOSE_CMD override or auto-detect Docker Compose v2.
 resolve_compose_cmd() {
   if [[ -n "${COMPOSE_CMD:-}" ]]; then
     read -r -a COMPOSE_ARR <<< "$COMPOSE_CMD"
   elif command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
     COMPOSE_ARR=(docker compose -f compose.yaml -f compose.prod.yaml)
-  elif command -v docker-compose >/dev/null 2>&1; then
+  elif command -v docker-compose >/dev/null 2>&1 && docker-compose version 2>/dev/null | grep -qE '(v2\.|version 2\.)'; then
     COMPOSE_ARR=(docker-compose -f compose.yaml -f compose.prod.yaml)
   else
-    echo "Error: Neither 'docker compose' nor 'docker-compose' is available." >&2
+    echo "Error: Neither 'docker compose' nor standalone 'docker-compose' v2 is available." >&2
     exit 1
   fi
 }

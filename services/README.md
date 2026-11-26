@@ -4,13 +4,13 @@ Optional add-on services (for example **Manticore Search**, Redis, or Mailpit) l
 
 ## Network Attachment Model
 
-The base `compose.yaml` defines segmented internal networks:
+The base `compose.yaml` defines segmented networks:
 
-- `edge` (`internal: false`): Caddy reverse proxy only (and `php` egress where required).
-- `app` (`internal: true`): Caddy <-> PHP-FPM communication.
-- `data` (`internal: true`): PHP-FPM <-> MariaDB (and optional data/search services).
+- `edge`: External ingress for Caddy only.
+- `app`: Bridge network with outbound egress (for Caddy <-> Zen Cart Apache/PHP and HTTP microservices; Zen Cart needs outbound egress for payment gateways and SMTP).
+- `data`: `internal: true` (NO internet egress) for MariaDB 11.4 and internal services like Manticore Search.
 
-Extension services should attach only to the internal networks they actually need (for instance, `data` for database indexing and `app` if reachable from PHP application workers), keeping them off `edge` so they are never exposed publicly.
+Extension services should attach only to the networks they actually need (for instance, `data` for database indexing and `app` if reachable from Zen Cart Apache/PHP workers or Caddy), keeping them off `edge` so they are never exposed publicly.
 
 ## Example: Manticore Search (`services/manticore/compose.yaml`)
 

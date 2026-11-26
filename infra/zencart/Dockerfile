@@ -81,14 +81,25 @@ RUN set -eu; \
       /var/www/html/vendor \
       /var/www/html/.git \
       /var/www/html/not_for_release; \
-    mv /var/www/html/admin "/var/www/html/${ZC_ADMIN_DIR}"; \
+    rm -f /var/www/html/logs/*.log; \
+    if [ -e "/var/www/html/${ZC_ADMIN_DIR}" ]; then \
+      echo "ERROR: ZC_ADMIN_DIR collides with existing path /var/www/html/${ZC_ADMIN_DIR}" >&2; \
+      exit 1; \
+    fi; \
+    mv -T /var/www/html/admin "/var/www/html/${ZC_ADMIN_DIR}"; \
     rm -rf \
       "/var/www/html/${ZC_ADMIN_DIR}/includes/configure.php" \
       "/var/www/html/${ZC_ADMIN_DIR}/includes/local"/configure*.php; \
     mkdir -p /opt/zencart-seed; \
     cp -a /var/www/html/images /opt/zencart-seed/images; \
     cp -a /var/www/html/includes/languages/english/html_includes /opt/zencart-seed/html_includes; \
+    cp -a /var/www/html/logs /opt/zencart-seed/logs; \
+    cp -a /var/www/html/cache /opt/zencart-seed/cache; \
+    cp -a /var/www/html/media /opt/zencart-seed/media; \
+    cp -a /var/www/html/pub /opt/zencart-seed/pub; \
+    cp -a /var/www/html/download /opt/zencart-seed/download; \
     chown -R www-data:www-data /opt/zencart-seed; \
+    chmod -R u+rwX,g+rX,o-rwx /opt/zencart-seed; \
     chown -R root:www-data /var/www/html; \
     find /var/www/html -type d -exec chmod 0750 {} +; \
     find /var/www/html -type f -exec chmod 0640 {} +; \
