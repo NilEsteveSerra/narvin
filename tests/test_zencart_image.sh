@@ -41,6 +41,8 @@ done
 [[ -x "infra/zencart/entrypoint.sh" ]] || fail "infra/zencart/entrypoint.sh is not executable"
 
 for ignore_entry in \
+  "**/.git" \
+  "custom/README.md" \
   "zencart/zc_install" \
   "zencart/includes/configure.php" \
   "zencart/includes/local/configure*.php" \
@@ -119,13 +121,17 @@ docker run --rm --entrypoint "" "$PROD_IMAGE" sh -eu -c '
     /var/www/html/composer.lock \
     /var/www/html/vendor \
     /var/www/html/narvin_ctrl_9x/includes/configure.php \
-    /var/www/html/narvin_ctrl_9x/includes/local/configure.php
+    /var/www/html/narvin_ctrl_9x/includes/local/configure.php \
+    /var/www/html/zc_plugins/.gitkeep \
+    /var/www/html/includes/templates/.gitkeep
   do
     if [ -e "$forbidden" ]; then
       echo "Forbidden path exists: $forbidden" >&2
       exit 1
     fi
   done
+  test -d /var/www/html/zc_plugins/ResponsiveClassicPlugin
+  test -d /var/www/html/includes/templates/responsive_classic
   test -f /var/www/html/narvin_ctrl_9x/index.php
   mode="$(stat -c %a /var/www/html/includes/configure.php)"
   test "$mode" = "444"

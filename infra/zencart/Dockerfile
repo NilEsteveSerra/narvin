@@ -72,6 +72,8 @@ RUN set -eu; \
     fi
 
 COPY ./zencart /var/www/html
+COPY ./custom/zc_plugins/ /var/www/html/zc_plugins/
+COPY ./custom/templates/ /var/www/html/includes/templates/
 
 RUN set -eu; \
     rm -rf \
@@ -80,7 +82,10 @@ RUN set -eu; \
       /var/www/html/composer.lock \
       /var/www/html/vendor \
       /var/www/html/.git \
-      /var/www/html/not_for_release; \
+      /var/www/html/not_for_release \
+      /var/www/html/zc_plugins/.gitkeep \
+      /var/www/html/includes/templates/.gitkeep; \
+    find /var/www/html -name '.git' -exec rm -rf {} +; \
     rm -f /var/www/html/logs/*.log; \
     if [ -e "/var/www/html/${ZC_ADMIN_DIR}" ]; then \
       echo "ERROR: ZC_ADMIN_DIR collides with existing path /var/www/html/${ZC_ADMIN_DIR}" >&2; \
