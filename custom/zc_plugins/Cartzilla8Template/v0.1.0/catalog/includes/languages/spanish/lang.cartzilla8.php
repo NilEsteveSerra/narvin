@@ -118,6 +118,20 @@ $define = [
     'TEXT_CZ8_CREATE_ACCOUNT_INTRO' => 'Regístrate para comprar más rápido, seguir tus pedidos y guardar direcciones.',
     'TEXT_CZ8_TIMEOUT_SUBTITLE' => 'Por tu seguridad, tu sesión ha caducado. Inicia sesión de nuevo para continuar.',
     'TEXT_CZ8_AUTH_PENDING_BADGE' => 'Verificación de cuenta',
+    'TEXT_CZ8_CONTACT_SUBTITLE' => '¿Tienes alguna duda o necesitas ayuda? Rellena el formulario y te responderemos pronto.',
+    'TEXT_CZ8_STORE_INFO' => 'Información de la tienda',
+    'TEXT_CZ8_CONTACT_SUCCESS_TITLE' => 'Mensaje enviado',
+    'TEXT_CZ8_SITEMAP_CATEGORIES' => 'Categorías del catálogo',
+    'TEXT_CZ8_SITEMAP_SHOP_ACCOUNT' => 'Tienda y cuenta',
+    'TEXT_CZ8_SITEMAP_INFO_PAGES' => 'Información y páginas',
+    'TEXT_CZ8_404_SUBTITLE' => 'Es posible que la página que buscas haya sido movida, eliminada o no esté disponible.',
+    'TEXT_CZ8_GO_HOME' => 'Ir a la página principal',
+    'TEXT_CZ8_MAINTENANCE_BADGE' => 'Mantenimiento programado',
+    'TEXT_CZ8_COOKIE_NOTICE' => 'Cookies requeridas',
+    'TEXT_CZ8_DOWNLOAD_EXPIRED_BADGE' => 'Sesión caducada',
+    'TEXT_CZ8_COUPON_LOOKUP' => 'Consultar cupón',
+    'TEXT_CZ8_GV_BALANCE_TITLE' => 'Saldo de cheque regalo',
+    'TEXT_CZ8_EZPAGES_TOC' => 'En esta guía',
 ];
 
 return $define;

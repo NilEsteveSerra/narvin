@@ -118,6 +118,20 @@ $define = [
     'TEXT_CZ8_CREATE_ACCOUNT_INTRO' => 'Register for faster checkout, order tracking, and saved addresses.',
     'TEXT_CZ8_TIMEOUT_SUBTITLE' => 'For your security, your session has expired. Sign in again to continue.',
     'TEXT_CZ8_AUTH_PENDING_BADGE' => 'Account Verification',
+    'TEXT_CZ8_CONTACT_SUBTITLE' => 'Have a question or need support? Fill out the form and our team will reply promptly.',
+    'TEXT_CZ8_STORE_INFO' => 'Store Information',
+    'TEXT_CZ8_CONTACT_SUCCESS_TITLE' => 'Message sent',
+    'TEXT_CZ8_SITEMAP_CATEGORIES' => 'Catalog Categories',
+    'TEXT_CZ8_SITEMAP_SHOP_ACCOUNT' => 'Shop & Account',
+    'TEXT_CZ8_SITEMAP_INFO_PAGES' => 'Information & Pages',
+    'TEXT_CZ8_404_SUBTITLE' => 'The page you are looking for may have been moved, deleted, or is temporarily unavailable.',
+    'TEXT_CZ8_GO_HOME' => 'Go to homepage',
+    'TEXT_CZ8_MAINTENANCE_BADGE' => 'Scheduled Maintenance',
+    'TEXT_CZ8_COOKIE_NOTICE' => 'Cookies Required',
+    'TEXT_CZ8_DOWNLOAD_EXPIRED_BADGE' => 'Session Expired',
+    'TEXT_CZ8_COUPON_LOOKUP' => 'Coupon Lookup',
+    'TEXT_CZ8_GV_BALANCE_TITLE' => 'Gift Certificate Balance',
+    'TEXT_CZ8_EZPAGES_TOC' => 'In this guide',
 ];
 
 return $define;

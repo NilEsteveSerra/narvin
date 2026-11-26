@@ -31,6 +31,7 @@ $cz8IsListingPage = in_array((string)$current_page_base, [
     'specials',
     'search_result',
 ], true);
+$cz8IsPageBuilderPage = ((string)$current_page_base === 'pb_page');
 $cz8NeedsLegacyJquery = str_starts_with((string)$current_page_base, 'checkout_')
     || in_array((string)$current_page_base, [
         'login',
@@ -47,7 +48,7 @@ if ($cz8NeedsLegacyJquery && is_file(DIR_FS_CATALOG . 'includes/templates/templa
 }
 ?>
 <script src="<?= zen_output_string_protected($cz8JsAssetUrl('assets/vendor/simplebar/dist/simplebar.min.js')) ?>" defer></script>
-<?php if ($cz8IsListingPage || !empty($this_is_home_page) || $cz8IsProductPage) { ?>
+<?php if ($cz8IsListingPage || !empty($this_is_home_page) || $cz8IsProductPage || $cz8IsPageBuilderPage) { ?>
 <script src="<?= zen_output_string_protected($cz8JsAssetUrl('assets/vendor/swiper/swiper-bundle.min.js')) ?>" defer></script>
 <?php } ?>
 <?php if ($cz8IsListingPage || $cz8IsProductPage) { ?>
@@ -62,7 +63,7 @@ if ($cz8NeedsLegacyJquery && is_file(DIR_FS_CATALOG . 'includes/templates/templa
 <?php if ($cz8IsProductPage || $cz8IsReviewPage) { ?>
 <script src="<?= zen_output_string_protected($cz8JsAssetUrl('assets/vendor/glightbox/dist/js/glightbox.min.js')) ?>" defer></script>
 <?php } ?>
-<?php if (!empty($this_is_home_page) || $current_page_base === 'specials') { ?>
+<?php if (!empty($this_is_home_page) || $current_page_base === 'specials' || $cz8IsPageBuilderPage) { ?>
 <script src="<?= zen_output_string_protected($cz8JsAssetUrl('assets/vendor/timezz/dist/timezz.js')) ?>" defer></script>
 <?php } ?>
 <script src="<?= zen_output_string_protected($cz8JsAssetUrl('assets/js/theme.min.js')) ?>" defer></script>

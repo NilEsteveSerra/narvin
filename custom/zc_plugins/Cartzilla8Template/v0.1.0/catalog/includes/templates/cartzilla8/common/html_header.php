@@ -67,6 +67,7 @@ $cz8IsListingPage = in_array((string)$current_page_base, [
     'specials',
     'search_result',
 ], true);
+$cz8IsPageBuilderPage = ((string)$current_page_base === 'pb_page');
 ?>
 <!DOCTYPE html>
 <html <?= HTML_PARAMS ?> data-bs-theme="<?= zen_output_string_protected($cz8InitialBsTheme) ?>" data-cz8-preset="<?= zen_output_string_protected($cz8Preset) ?>">
@@ -116,7 +117,7 @@ if ($cz8GoogleFontsHref !== null) {
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8GoogleFontsHref) ?>">
 <?php } ?>
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/icons/cartzilla-icons.min.css')) ?>">
-<?php if ($cz8IsListingPage || !empty($this_is_home_page) || $cz8IsProductPage) { ?>
+<?php if ($cz8IsListingPage || !empty($this_is_home_page) || $cz8IsProductPage || $cz8IsPageBuilderPage) { ?>
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/swiper/swiper-bundle.min.css')) ?>">
 <?php } ?>
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/simplebar/dist/simplebar.min.css')) ?>">
