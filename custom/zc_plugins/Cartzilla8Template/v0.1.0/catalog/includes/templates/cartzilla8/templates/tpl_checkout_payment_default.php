@@ -178,13 +178,18 @@ echo $payment_modules->javascript_validation();
                 </fieldset>
             </div>
 
-            <?php if (zen_config('DISPLAY_CONDITIONS_ON_CHECKOUT') === 'true') { ?>
+            <?php if (zen_config('DISPLAY_CONDITIONS_ON_CHECKOUT') === 'true') {
+                $cz8ConditionsErrorJson = json_encode(
+                    strip_tags((string)ERROR_CONDITIONS_NOT_ACCEPTED),
+                    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE
+                ) ?: '""';
+            ?>
                 <div class="card border rounded-4 p-4">
                     <fieldset class="border-0 p-0 m-0">
                         <legend class="h5 mb-2 w-auto"><?= TABLE_HEADING_CONDITIONS ?></legend>
                         <div class="fs-sm text-body-secondary mb-3"><?= TEXT_CONDITIONS_DESCRIPTION ?></div>
                         <div class="form-check">
-                            <?= zen_draw_checkbox_field('conditions', '1', (isset($_SESSION['conditions']) && $_SESSION['conditions'] === '1'), 'id="conditions" class="form-check-input" required oninput="this.setCustomValidity(\'\')" oninvalid="this.setCustomValidity(\'' . zen_output_string_protected(ERROR_CONDITIONS_NOT_ACCEPTED) . '\')"') ?>
+                            <?= zen_draw_checkbox_field('conditions', '1', (isset($_SESSION['conditions']) && $_SESSION['conditions'] === '1'), 'id="conditions" class="form-check-input" required oninput="this.setCustomValidity(\'\')" onchange="this.setCustomValidity(\'\')" oninvalid="this.setCustomValidity(' . zen_output_string_protected($cz8ConditionsErrorJson) . ')"') ?>
                             <label class="form-check-label checkboxLabel" for="conditions"><?= TEXT_CONDITIONS_CONFIRM ?></label>
                         </div>
                     </fieldset>

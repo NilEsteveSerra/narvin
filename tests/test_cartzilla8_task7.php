@@ -218,7 +218,7 @@ define('TEXT_INFO_COD_FEES', 'COD fees may apply.');
 define('TABLE_HEADING_CONDITIONS', 'Terms and Conditions');
 define('TEXT_CONDITIONS_DESCRIPTION', 'Please acknowledge the terms and conditions.');
 define('TEXT_CONDITIONS_CONFIRM', 'I have read and agreed to the terms and conditions.');
-define('ERROR_CONDITIONS_NOT_ACCEPTED', 'Please accept the terms and conditions.');
+define('ERROR_CONDITIONS_NOT_ACCEPTED', "You haven't accepted terms & conditions");
 define('HEADING_BILLING_ADDRESS', 'Billing Address');
 define('HEADING_DELIVERY_ADDRESS', 'Shipping Address');
 define('NO_COMMENTS_TEXT', 'None');
@@ -1214,6 +1214,19 @@ $assertNotContains($htmlPay, '<script>bad</script>', 'checkout_payment escapes c
 $assertContains($htmlPay, 'id="pmt-authorizenet"', 'checkout_payment renders payment radio');
 $assertContains($htmlPay, 'id="cc_owner"', 'checkout_payment renders credit card subfield');
 $assertContains($htmlPay, 'id="conditions"', 'checkout_payment renders conditions checkbox');
+$assertContains($htmlPay, 'oninput="this.setCustomValidity(\'\')"', 'checkout_payment preserves oninput clear');
+$assertContains($htmlPay, 'onchange="this.setCustomValidity(\'\')"', 'checkout_payment includes onchange clear');
+$hasOninvalidAttr = preg_match('/id="conditions"[^>]*\boninvalid="([^"]*)"/', $htmlPay, $oninvalidMatch) === 1;
+$assertTrue($hasOninvalidAttr, 'checkout_payment conditions checkbox renders oninvalid attribute');
+if ($hasOninvalidAttr) {
+    $decodedOninvalid = html_entity_decode($oninvalidMatch[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $assertNotContains($decodedOninvalid, "setCustomValidity('", 'checkout_payment oninvalid must not use single-quoted JS string');
+    $hasSetValidityCall = preg_match('/^this\.setCustomValidity\((.*)\)$/s', $decodedOninvalid, $argMatch) === 1;
+    $assertTrue(
+        $hasSetValidityCall && json_decode($argMatch[1], true) === ERROR_CONDITIONS_NOT_ACCEPTED,
+        'checkout_payment oninvalid passes valid JSON-encoded ERROR_CONDITIONS_NOT_ACCEPTED with apostrophe'
+    );
+}
 $assertContains($htmlPay, 'submitFunction(', 'checkout_payment preserves submitFunction onclick');
 unset($_GET['credit_class_error_code'], $_GET['credit_class_error']);
 
@@ -1537,6 +1550,65 @@ $htmlAddrDel = $render($templateDir . '/templates/tpl_address_book_process_defau
 $assertContains($htmlAddrDel, 'name="delete_address"', 'address_book_process delete renders delete_address form');
 $assertContains($htmlAddrDel, 'name="delete" value="11"', 'address_book_process delete renders hidden delete id');
 unset($_GET['delete']);
+
+// 13. Shared .col-md-6 state/zone container & span.alert regression checks across all 4 address/estimator modules
+$assertSharedStateColumn = static function (string $html, string $label, bool $expectNoInputGroup = false) use ($assertTrue, $assertNotContains): void {
+    $prevErrors = libxml_use_internal_errors(true);
+    $dom = new DOMDocument();
+    $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html);
+    libxml_clear_errors();
+    libxml_use_internal_errors($prevErrors);
+
+    $xpath = new DOMXPath($dom);
+    $zoneCols = $xpath->query("//div[contains(concat(' ', normalize-space(@class), ' '), ' col-md-6 ')][.//select[@id='stateZone']]");
+    $stateCols = $xpath->query("//div[contains(concat(' ', normalize-space(@class), ' '), ' col-md-6 ')][.//input[@id='state']]");
+    $assertTrue($zoneCols !== false && $zoneCols->length === 1, "{$label}: exactly 1 .col-md-6 wraps #stateZone");
+    $assertTrue($stateCols !== false && $stateCols->length === 1, "{$label}: exactly 1 .col-md-6 wraps #state");
+
+    if ($zoneCols !== false && $zoneCols->length === 1 && $stateCols !== false && $stateCols->length === 1) {
+        $sharedCol = $zoneCols->item(0);
+        $assertTrue($sharedCol !== null && $stateCols->item(0) !== null && $sharedCol->isSameNode($stateCols->item(0)), "{$label}: #stateZone and #state share the SAME .col-md-6 container");
+        $zoneLabels = $xpath->query(".//label[@id='zoneLabel']", $sharedCol);
+        $stateLabels = $xpath->query(".//label[@id='stateLabel']", $sharedCol);
+        $assertTrue($zoneLabels !== false && $zoneLabels->length === 1, "{$label}: #zoneLabel resides in shared .col-md-6");
+        $assertTrue($stateLabels !== false && $stateLabels->length === 1, "{$label}: #stateLabel resides in shared .col-md-6");
+
+        $alertSpans = $xpath->query(".//label[@id='zoneLabel']/following-sibling::span[contains(concat(' ', normalize-space(@class), ' '), ' alert ')][1]", $sharedCol);
+        $assertTrue(
+            $alertSpans !== false && $alertSpans->length === 1 && trim((string)$alertSpans->item(0)?->textContent) === ENTRY_STATE_TEXT,
+            "{$label}: #zoneLabel has sibling span.alert rendering ENTRY_STATE_TEXT"
+        );
+    }
+
+    if ($expectNoInputGroup) {
+        $inputGroupCols = $xpath->query("//div[contains(concat(' ', normalize-space(@class), ' '), ' input-group ')][.//input[@id='state']]");
+        $assertTrue($inputGroupCols !== false && $inputGroupCols->length === 0, "{$label}: #state is not wrapped in unhidden div.input-group");
+        $assertNotContains($html, 'id="stText"', "{$label}: legacy #stText span removed");
+    }
+};
+
+$assertSharedStateColumn($htmlCreate, 'tpl_modules_create_account');
+$assertSharedStateColumn($htmlAddrEdit, 'tpl_modules_address_book_details');
+$assertSharedStateColumn($htmlShipAddr, 'tpl_modules_checkout_new_address');
+$assertSharedStateColumn($htmlEstGuest, 'tpl_modules_shipping_estimator', true);
+
+// Non-pulldown fallback check for shipping_estimator & create_account
+$savedCid2 = $_SESSION['customer_id'];
+unset($_SESSION['customer_id']);
+$mockConfigValues['ACCOUNT_STATE_DRAW_INITIAL_DROPDOWN'] = 'false';
+$htmlEstNoPulldown = $render($templateDir . '/templates/tpl_modules_shipping_estimator.php', [
+    'selected_country' => 223,
+    'state_zone_id' => 0,
+    'selectedState' => 'Texas',
+    'postcode' => '78701',
+    'order' => $order,
+    'quotes' => [],
+    'free_shipping' => 0,
+]);
+$assertContains($htmlEstNoPulldown, ENTRY_STATE, 'shipping_estimator non-pulldown renders ENTRY_STATE label');
+$assertNotContains($htmlEstNoPulldown, 'id="stateZone"', 'shipping_estimator non-pulldown omits #stateZone');
+$mockConfigValues['ACCOUNT_STATE_DRAW_INITIAL_DROPDOWN'] = 'true';
+$_SESSION['customer_id'] = $savedCid2;
 
 // Assert zero E_ALL diagnostics across the entire run
 $assertTrue($phpDiagnostics === [], 'Zero PHP E_ALL diagnostics: ' . implode(' | ', $phpDiagnostics));

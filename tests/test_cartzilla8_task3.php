@@ -429,6 +429,23 @@ $assert(
     'cartAdd on product with attributes returns requires_attributes=true + redirect_url without adding to cart'
 );
 
+// 2a-ii. Crafted invalid attribute keys (e.g. id[invalid]=1) must still trigger requires_attributes guard
+$_POST = [
+    'products_id' => 42,
+    'cart_quantity' => 1,
+    'id' => ['invalid' => '1', 'txt_bad' => 'hack', 0 => '99'],
+    'securityToken' => 'valid_csrf_token_abc123',
+];
+http_response_code(200);
+$resInvalidAttr = $ajax->cartAdd();
+$assert(
+    $resInvalidAttr['ok'] === false
+    && ($resInvalidAttr['requires_attributes'] ?? false) === true
+    && !empty($resInvalidAttr['redirect_url'])
+    && $_SESSION['cart']->count_contents() === 0,
+    'cartAdd on product with attributes and crafted invalid id[...] keys triggers requires_attributes guard without adding to cart'
+);
+
 // 2b. Simple product without attributes adds cleanly and is additive on repeated adds
 $_POST = ['products_id' => 7, 'cart_quantity' => 2, 'securityToken' => 'valid_csrf_token_abc123'];
 $resSimple = $ajax->cartAdd();

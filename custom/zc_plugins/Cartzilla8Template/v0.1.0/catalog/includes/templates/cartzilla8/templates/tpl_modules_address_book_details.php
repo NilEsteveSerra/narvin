@@ -74,17 +74,13 @@ if (!defined('IS_ADMIN_FLAG')) {
         </div>
 
         <?php if (zen_config('ACCOUNT_STATE') === 'true') { ?>
-            <?php if (!empty($flag_show_pulldown_states)) { ?>
-                <div class="col-md-6">
+            <div class="col-md-6">
+                <?php if (!empty($flag_show_pulldown_states)) { ?>
                     <label class="form-label fw-medium" for="stateZone" id="zoneLabel"><?= ENTRY_STATE ?></label>
                     <?= zen_draw_pull_down_menu('zone_id', zen_prepare_country_zones_pull_down($selected_country), ($zone_id ?? ''), 'id="stateZone" class="form-select"') ?>
-                    <?php if (!empty(ENTRY_STATE_TEXT) && (int)zen_config('ENTRY_STATE_MIN_LENGTH') > 0) { ?>
-                        <div class="form-text text-danger"><?= ENTRY_STATE_TEXT ?></div>
-                    <?php } ?>
-                </div>
-                <br class="d-none" id="stBreak">
-            <?php } ?>
-            <div class="col-md-6">
+                    <span class="alert p-0 mb-0 border-0 text-danger fs-xs"><?= (defined('ENTRY_STATE_TEXT') && !empty(ENTRY_STATE_TEXT) && (int)zen_config('ENTRY_STATE_MIN_LENGTH') > 0) ? ENTRY_STATE_TEXT : '' ?></span>
+                    <br class="d-none" id="stBreak">
+                <?php } ?>
                 <label class="form-label fw-medium" for="state" id="stateLabel"><?= $state_field_label ?? ENTRY_STATE ?></label>
                 <?= zen_draw_input_field('state', zen_get_zone_name((int)($entry->fields['entry_country_id'] ?? 0), (int)($entry->fields['entry_zone_id'] ?? 0), ($entry->fields['entry_state'] ?? '')), zen_set_field_length(TABLE_ADDRESS_BOOK, 'entry_state', '40') . ' id="state" class="form-control"' . ((int)zen_config('ENTRY_STATE_MIN_LENGTH') > 0 ? ' placeholder="' . zen_output_string_protected(ENTRY_STATE_TEXT) . '"' : '')) ?>
                 <?php if (empty($flag_show_pulldown_states)) {

@@ -55,19 +55,15 @@ $cz8EstShowIn = (string)($show_in ?? FILENAME_SHOPPING_CART);
                 <label class="form-label fw-medium" for="country"><?= ENTRY_COUNTRY ?></label>
                 <?= zen_get_country_list('zone_country_id', $selected_country, 'id="country" class="form-select"' . ($flag_show_pulldown_states ? ' onchange="update_zone(this.form);"' : '')) ?>
             </div>
-            <?php if ($flag_show_pulldown_states) { ?>
-                <div class="col-md-6">
+            <div class="col-md-6">
+                <?php if ($flag_show_pulldown_states) { ?>
                     <label class="form-label fw-medium" for="stateZone" id="zoneLabel"><?= ENTRY_STATE ?></label>
                     <?= zen_draw_pull_down_menu('zone_id', zen_prepare_country_zones_pull_down($selected_country), $state_zone_id, 'id="stateZone" class="form-select"') ?>
-                </div>
-                <br class="d-none" id="stBreak">
-            <?php } ?>
-            <div class="col-md-6">
-                <label class="form-label fw-medium" for="state" id="stateLabel"><?= ($state_field_label ?? '') ?></label>
-                <div class="input-group">
-                    <?= zen_draw_input_field('state', ($selectedState ?? ''), zen_set_field_length(TABLE_ADDRESS_BOOK, 'entry_state', '40') . ' id="state" class="form-control"') ?>
-                    <span class="input-group-text d-none" id="stText">&nbsp;</span>
-                </div>
+                    <span class="alert p-0 mb-0 border-0 text-danger fs-xs"><?= (defined('ENTRY_STATE_TEXT') && !empty(ENTRY_STATE_TEXT) && (int)zen_config('ENTRY_STATE_MIN_LENGTH') > 0) ? ENTRY_STATE_TEXT : '' ?></span>
+                    <br class="d-none" id="stBreak">
+                <?php } ?>
+                <label class="form-label fw-medium" for="state" id="stateLabel"><?= ($state_field_label ?? ($flag_show_pulldown_states ? '' : ENTRY_STATE)) ?></label>
+                <?= zen_draw_input_field('state', ($selectedState ?? ''), zen_set_field_length(TABLE_ADDRESS_BOOK, 'entry_state', '40') . ' id="state" class="form-control"') ?>
             </div>
             <?php if (defined('CART_SHIPPING_METHOD_ZIP_REQUIRED') && CART_SHIPPING_METHOD_ZIP_REQUIRED === 'true') { ?>
                 <div class="col-md-6">

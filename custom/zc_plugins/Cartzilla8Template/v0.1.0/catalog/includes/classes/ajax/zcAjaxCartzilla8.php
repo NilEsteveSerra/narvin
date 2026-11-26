@@ -68,7 +68,8 @@ class zcAjaxCartzilla8 extends base
         }
 
         $rawAttrs = isset($_POST['id']) && is_array($_POST['id']) ? $_POST['id'] : [];
-        if ($rawAttrs === [] && function_exists('zen_has_product_attributes') && zen_has_product_attributes($pid)) {
+        $sanitizedAttrs = $this->sanitizeAttributes($rawAttrs);
+        if ($sanitizedAttrs === [] && function_exists('zen_has_product_attributes') && zen_has_product_attributes($pid)) {
             $infoPage = function_exists('zen_get_info_page') ? zen_get_info_page($pid) : 'product_info';
             $redirectUrl = function_exists('zen_href_link')
                 ? zen_href_link($infoPage, 'products_id=' . $pid)
@@ -91,7 +92,6 @@ class zcAjaxCartzilla8 extends base
             return $this->fail('Shopping cart is unavailable.', 500);
         }
 
-        $sanitizedAttrs = $this->sanitizeAttributes($rawAttrs);
         $uprid = function_exists('zen_get_uprid') ? (string)zen_get_uprid($pid, $sanitizedAttrs) : (string)$pid;
         $existingQty = method_exists($_SESSION['cart'], 'get_quantity')
             ? (int)$_SESSION['cart']->get_quantity($uprid)
