@@ -12,11 +12,12 @@ $headingText = strip_tags((string)(defined('HEADING_TITLE') ? HEADING_TITLE : 'D
 $couponHelp = (string)($text_coupon_help ?? '');
 $defineStatus = isset($tplSetting) && is_object($tplSetting) ? (int)($tplSetting->DEFINE_DISCOUNT_COUPON_STATUS ?? 0) : 0;
 $showDefine = ($defineStatus >= 1 && $defineStatus <= 2 && $couponHelp === '' && !empty($define_page) && is_file((string)$define_page));
+$showRightCard = ($showDefine || $couponHelp !== '');
 $lookupVal = (string)($_POST['lookup_discount_coupon'] ?? '');
 ?>
 <div class="centerColumn container pb-5 mb-2 mb-md-3 mb-lg-4" id="discountcouponInfo">
-    <div class="row g-4">
-        <div class="col-lg-5">
+    <div class="row g-4<?= $showRightCard ? '' : ' justify-content-center' ?>">
+        <div class="<?= $showRightCard ? 'col-lg-5' : 'col-lg-6' ?>">
             <div class="card border rounded-4 p-4 h-100">
                 <div class="d-flex align-items-center gap-3 border-bottom pb-3 mb-3">
                     <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary flex-shrink-0" style="width: 2.75rem; height: 2.75rem;">
@@ -58,17 +59,19 @@ $lookupVal = (string)($_POST['lookup_discount_coupon'] ?? '');
             </div>
         </div>
 
-        <div class="col-lg-7">
-            <div class="card border rounded-4 p-4 h-100 bg-body-tertiary">
-                <h2 class="h5 mb-3"><?= zen_output_string_protected(defined('TEXT_CZ8_COUPON_LOOKUP') ? TEXT_CZ8_COUPON_LOOKUP : 'Coupon Lookup') ?></h2>
-                <div id="discountcouponInfoMainContent" class="content fs-base lh-base">
-                    <?php if ($showDefine) {
-                        require $define_page;
-                    } else {
-                        echo $couponHelp;
-                    } ?>
+        <?php if ($showRightCard) { ?>
+            <div class="col-lg-7">
+                <div class="card border rounded-4 p-4 h-100 bg-body-tertiary">
+                    <h2 class="h5 mb-3"><?= zen_output_string_protected(defined('TEXT_CZ8_COUPON_LOOKUP') ? TEXT_CZ8_COUPON_LOOKUP : 'Coupon Lookup') ?></h2>
+                    <div id="discountcouponInfoMainContent" class="content fs-base lh-base">
+                        <?php if ($showDefine) {
+                            require $define_page;
+                        } else {
+                            echo $couponHelp;
+                        } ?>
+                    </div>
                 </div>
             </div>
-        </div>
+        <?php } ?>
     </div>
 </div>

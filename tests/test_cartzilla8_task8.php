@@ -346,9 +346,24 @@ class MockCurrencies
     }
 }
 
+function zen_output_string(?string $string, array|bool $translate = false, bool $protected = false): string
+{
+    if ($string === null) {
+        return '';
+    }
+    if ($protected === true) {
+        $double_encode = !IS_ADMIN_FLAG;
+        return htmlspecialchars($string, ENT_COMPAT, CHARSET, $double_encode);
+    }
+    if ($translate === false) {
+        return strtr($string, ['"' => '&quot;']);
+    }
+    return strtr($string, $translate);
+}
+
 function zen_output_string_protected(?string $string): string
 {
-    return htmlspecialchars((string)$string, ENT_COMPAT, 'UTF-8', false);
+    return zen_output_string($string, false, true);
 }
 
 function zen_config(string $key, mixed $default = ''): mixed
@@ -369,22 +384,22 @@ function zen_ez_pages_link(mixed $id, int $chapter = 0): string
 
 function zen_draw_form(string $name, string $action, string $method = 'post', string $params = ''): string
 {
-    return '<form name="' . zen_output_string_protected($name) . '" action="' . zen_output_string_protected($action) . '" method="' . zen_output_string_protected($method) . '"' . ($params !== '' ? ' ' . $params : '') . '>';
+    return '<form name="' . zen_output_string($name) . '" action="' . zen_output_string($action) . '" method="' . zen_output_string($method) . '"' . ($params !== '' ? ' ' . $params : '') . '>';
 }
 
 function zen_draw_hidden_field(string $name, mixed $value = ''): string
 {
-    return '<input type="hidden" name="' . zen_output_string_protected($name) . '" value="' . zen_output_string_protected((string)$value) . '">';
+    return '<input type="hidden" name="' . zen_output_string($name) . '" value="' . zen_output_string((string)$value) . '">';
 }
 
 function zen_draw_input_field(string $name, mixed $value = '', string $params = '', string $type = 'text', bool $reinsert = true): string
 {
-    return '<input type="' . zen_output_string_protected($type) . '" name="' . zen_output_string_protected($name) . '" value="' . zen_output_string_protected((string)$value) . '"' . ($params !== '' ? ' ' . $params : '') . '>';
+    return '<input type="' . zen_output_string($type) . '" name="' . zen_output_string($name) . '" value="' . zen_output_string((string)$value) . '"' . ($params !== '' ? ' ' . $params : '') . '>';
 }
 
 function zen_draw_textarea_field(string $name, mixed $width, mixed $height, mixed $text = '', string $params = ''): string
 {
-    return '<textarea name="' . zen_output_string_protected($name) . '" cols="' . (int)$width . '" rows="' . (int)$height . '"' . ($params !== '' ? ' ' . $params : '') . '>' . zen_output_string_protected((string)$text) . '</textarea>';
+    return '<textarea name="' . zen_output_string($name) . '" cols="' . (int)$width . '" rows="' . (int)$height . '"' . ($params !== '' ? ' ' . $params : '') . '>' . (string)$text . '</textarea>';
 }
 
 function zen_draw_pull_down_menu(string $name, array $values, mixed $default = '', string $params = ''): string
@@ -726,7 +741,7 @@ $contactHtml = $render($templateDir . '/templates/tpl_contact_us_default.php', [
     'name' => 'Jane Doe',
     'email_address' => 'jane@example.test',
     'telephone' => '555-0100',
-    'enquiry' => 'Question about warranty',
+    'enquiry' => "5 < 10 & O'Reilly question",
     'antiSpamFieldName' => 'cz8_hp_token',
 ]);
 $assertContains($contactHtml, 'id="contactUsDefault"', 'contact_us container id');
@@ -736,6 +751,7 @@ $assertContains($contactHtml, 'name="contactname"', 'contact_us contactname inpu
 $assertContains($contactHtml, 'name="email"', 'contact_us email input');
 $assertContains($contactHtml, 'name="telephone"', 'contact_us telephone input');
 $assertContains($contactHtml, 'name="enquiry"', 'contact_us enquiry textarea');
+$assertContains($contactHtml, "5 &lt; 10 &amp; O'Reilly question", 'contact_us escapes enquiry in textarea');
 $assertContains($contactHtml, 'name="cz8_hp_token"', 'contact_us anti-spam honeypot');
 $assertContains($contactHtml, 'Mock message for contact', 'contact_us messageStack output');
 $assertContains($contactHtml, 'Narvin Electronics', 'contact_us store address');
@@ -873,6 +889,14 @@ $couponResultHtml = $render($templateDir . '/templates/tpl_discount_coupon_defau
 ]);
 $assertContains($couponResultHtml, '10% Off Electronics', 'discount_coupon result output');
 
+$tplSetting->DEFINE_DISCOUNT_COUPON_STATUS = '0';
+$couponNoRightCardHtml = $render($templateDir . '/templates/tpl_discount_coupon_default.php', [
+    'define_page' => $mockDefineFile,
+    'text_coupon_help' => '',
+]);
+$assertNotContains($couponNoRightCardHtml, 'id="discountcouponInfoMainContent"', 'discount_coupon omits empty right card when define disabled and no lookup');
+$tplSetting->DEFINE_DISCOUNT_COUPON_STATUS = '1';
+
 $gvFaqHtml = $render($templateDir . '/templates/tpl_gv_faq_default.php', [
     'customer_has_gv_balance' => true,
     'customer_gv_balance' => '$25.00',
@@ -909,11 +933,12 @@ $assertContains($gvSendForm, 'id="gvSendDefault"', 'gv_send id');
 $assertContains($gvSendForm, 'name="gv_send_send"', 'gv_send form name');
 
 $_GET = ['action' => 'send'];
+// Simulate gv_send/header_php.php:16-17 running zen_output_string_protected() BEFORE template execution
 $_POST = [
-    'to_name' => 'Bob <Smith>',
+    'to_name' => zen_output_string_protected('Bob & Alice'),
     'email' => 'bob@example.test"><script>x</script>',
     'amount' => '15.00',
-    'message' => 'Happy <Birthday>',
+    'message' => zen_output_string_protected("5 < 10 & O'Reilly"),
 ];
 $gvSendConfirm = $render($templateDir . '/templates/tpl_gv_send_default.php', [
     'gv_current_balance' => '$50.00',
@@ -925,6 +950,25 @@ $gvSendConfirm = $render($templateDir . '/templates/tpl_gv_send_default.php', [
 ]);
 $assertContains($gvSendConfirm, 'name="gv_send_process"', 'gv_send confirm form');
 $assertNotContains($gvSendConfirm, '"><script>x</script>', 'gv_send confirm escapes email');
+$assertContains($gvSendConfirm, 'Bob &amp; Alice', 'gv_send confirm preserves single-encoded to_name');
+$assertContains($gvSendConfirm, "5 &lt; 10 &amp; O'Reilly", 'gv_send confirm preserves single-encoded message');
+$assertNotContains($gvSendConfirm, '&amp;amp;', 'gv_send confirm has zero &amp;amp; double-encoding');
+$assertNotContains($gvSendConfirm, '&amp;lt;', 'gv_send confirm has zero &amp;lt; double-encoding');
+$assertContains($gvSendConfirm, '<button type="submit" name="edit_x" value="1" class="btn btn-outline-secondary">', 'gv_send edit button uses outline-secondary and edit_x');
+
+// GV Send re-render with validation error (form fields must not double-encode)
+$gvSendError = $render($templateDir . '/templates/tpl_gv_send_default.php', [
+    'gv_current_balance' => '$50.00',
+    'gv_result' => $gvResult,
+    'gv_amount' => 15.00,
+    'send_name' => 'Ada Lovelace',
+    'send_firstname' => 'Ada',
+    'error' => true,
+]);
+$assertContains($gvSendError, 'value="Bob &amp; Alice"', 'gv_send form to_name input has zero double-encoding');
+$assertContains($gvSendError, "5 &lt; 10 &amp; O'Reilly</textarea>", 'gv_send form textarea has zero double-encoding');
+$assertNotContains($gvSendError, '&amp;amp;', 'gv_send form has zero &amp;amp; double-encoding');
+$assertNotContains($gvSendError, '&amp;lt;', 'gv_send form has zero &amp;lt; double-encoding');
 
 $_GET = ['action' => 'doneprocess'];
 $_POST = [];

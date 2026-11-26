@@ -124,7 +124,7 @@ $hasSendToList = (zen_config('CONTACT_US_LIST') !== '' && isset($send_to_array) 
                                 <?= zen_output_string_protected(strip_tags((string)(defined('ENTRY_ENQUIRY') ? ENTRY_ENQUIRY : 'Message:'))) ?>
                                 <span class="text-danger"><?= zen_output_string_protected($reqSymbol) ?></span>
                             </label>
-                            <?= zen_draw_textarea_field('enquiry', '30', '7', (string)($enquiry ?? ''), 'id="enquiry" class="form-control" rows="5" placeholder="' . zen_output_string_protected($reqSymbol) . '" required') ?>
+                            <?= zen_draw_textarea_field('enquiry', '30', '7', htmlspecialchars((string)($enquiry ?? ''), ENT_COMPAT, defined('CHARSET') ? (string)CHARSET : 'UTF-8', false), 'id="enquiry" class="form-control" rows="5" placeholder="' . zen_output_string_protected($reqSymbol) . '" required') ?>
                         </div>
 
                         <?= zen_draw_input_field($spamField, '', 'size="40" id="CUAS" class="d-none" autocomplete="off" tabindex="-1"') ?>

@@ -8,10 +8,15 @@ if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
+$charset = defined('CHARSET') ? (string)CHARSET : 'UTF-8';
+$escapeOnce = static fn (string $val): string => htmlspecialchars($val, ENT_COMPAT, $charset, false);
+
 $action = (string)($_GET['action'] ?? '');
-$toName = isset($_POST['to_name']) ? zen_output_string_protected((string)$_POST['to_name']) : '';
-$rawMessage = isset($_POST['message']) ? stripslashes((string)$_POST['message']) : '';
-$safeEmail = isset($_POST['email']) ? zen_output_string_protected((string)$_POST['email']) : '';
+// header_php.php already runs zen_output_string_protected() on $_POST['to_name'] and $_POST['message'];
+// use htmlspecialchars(..., double_encode: false) so storefront double-encoding never occurs.
+$toName = isset($_POST['to_name']) ? $escapeOnce(stripslashes((string)$_POST['to_name'])) : '';
+$safeMessage = isset($_POST['message']) ? $escapeOnce(stripslashes((string)$_POST['message'])) : '';
+$safeEmail = isset($_POST['email']) ? $escapeOnce((string)$_POST['email']) : '';
 $error = $error ?? false;
 $gvAmountNum = (isset($gv_result) && is_object($gv_result) && isset($gv_result->fields['amount']))
     ? (float)$gv_result->fields['amount']
@@ -75,31 +80,33 @@ $advisoryText = (string)(defined('EMAIL_ADVISORY_INCLUDED_WARNING') ? EMAIL_ADVI
                         } ?>
                         <div class="bg-body-tertiary rounded-3 p-4 vstack gap-3 mb-4">
                             <div id="gvSendDefaultMainMessage" class="content fw-medium">
-                                <?= sprintf((string)MAIN_MESSAGE, zen_output_string_protected($formattedAmount), $toName, $safeEmail) ?>
+                                <?= sprintf((string)MAIN_MESSAGE, $escapeOnce($formattedAmount), $toName, $safeEmail) ?>
                             </div>
                             <div id="gvSendDefaultMessageSecondary" class="content fs-sm text-body-secondary">
-                                <?= sprintf((string)SECONDARY_MESSAGE, $toName, zen_output_string_protected($formattedAmount), zen_output_string_protected((string)($send_name ?? ''))) ?>
+                                <?= sprintf((string)SECONDARY_MESSAGE, $toName, $escapeOnce($formattedAmount), $escapeOnce((string)($send_name ?? ''))) ?>
                             </div>
-                            <?php if ($rawMessage !== '') { ?>
+                            <?php if ($safeMessage !== '') { ?>
                                 <div class="border-top pt-3">
                                     <div id="gvSendDefaultMessagePersonal" class="content fs-sm fw-medium mb-1">
-                                        <?= sprintf((string)PERSONAL_MESSAGE, zen_output_string_protected((string)($send_firstname ?? ''))) ?>
+                                        <?= sprintf((string)PERSONAL_MESSAGE, $escapeOnce((string)($send_firstname ?? ''))) ?>
                                     </div>
                                     <div id="gvSendDefaultMessage" class="content fs-sm text-body-secondary">
-                                        <?= nl2br(zen_output_string_protected($rawMessage), false) ?>
+                                        <?= nl2br($safeMessage, false) ?>
                                     </div>
                                 </div>
                             <?php } ?>
                         </div>
 
-                        <?= zen_draw_hidden_field('to_name', stripslashes($toName)) ?>
-                        <?= zen_draw_hidden_field('email', (string)($_POST['email'] ?? '')) ?>
+                        <?= zen_draw_hidden_field('to_name', $toName) ?>
+                        <?= zen_draw_hidden_field('email', $safeEmail) ?>
                         <?= zen_draw_hidden_field('amount', (string)($gv_amount ?? 0)) ?>
-                        <?= zen_draw_hidden_field('message', $rawMessage) ?>
+                        <?= zen_draw_hidden_field('message', $safeMessage) ?>
 
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
                             <div class="buttonRow back">
-                                <?= zen_image_submit(defined('BUTTON_IMAGE_EDIT_SMALL') ? BUTTON_IMAGE_EDIT_SMALL : 'button_edit_small.gif', defined('BUTTON_EDIT_SMALL_ALT') ? BUTTON_EDIT_SMALL_ALT : 'Edit', 'name="edit" value="edit" class="btn btn-outline-secondary"') ?>
+                                <button type="submit" name="edit_x" value="1" class="btn btn-outline-secondary">
+                                    <?= $escapeOnce(defined('BUTTON_EDIT_SMALL_ALT') ? BUTTON_EDIT_SMALL_ALT : 'Edit') ?>
+                                </button>
                             </div>
                             <div class="buttonRow forward">
                                 <?= zen_image_submit(defined('BUTTON_IMAGE_CONFIRM_SEND') ? BUTTON_IMAGE_CONFIRM_SEND : 'button_confirm_send.gif', defined('BUTTON_CONFIRM_SEND_ALT') ? BUTTON_CONFIRM_SEND_ALT : 'Confirm Send', 'class="btn btn-primary btn-lg"') ?>
@@ -159,7 +166,7 @@ $advisoryText = (string)(defined('EMAIL_ADVISORY_INCLUDED_WARNING') ? EMAIL_ADVI
                                 <label class="form-label fw-medium" for="message-area">
                                     <?= zen_output_string_protected(strip_tags((string)(defined('ENTRY_MESSAGE') ? ENTRY_MESSAGE : 'Message:'))) ?>
                                 </label>
-                                <?= zen_draw_textarea_field('message', 50, 6, $rawMessage, 'id="message-area" class="form-control" rows="4"') ?>
+                                <?= zen_draw_textarea_field('message', 50, 6, $safeMessage, 'id="message-area" class="form-control" rows="4"') ?>
                             </div>
                         </fieldset>
 
