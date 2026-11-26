@@ -41,7 +41,7 @@ El objetivo es crear una arquitectura Docker segura, modular y reproducible en l
 
 - **Versión de Zen Cart:** `v3.0.0-dev` (rama `production` creada desde `master` en `NilEsteveSerra/zencart`).
 - **PHP:** Compatible con PHP 8.3–8.5 (`zencart/composer.json` y `zencart/zc_install/includes/systemChecks.yml`). Extensiones obligatorias/verificadas por el instalador: `mysqli`, `pdo_mysql` (crítica), `zip`, `intl`, `mbstring`, `fileinfo`, `gd` (con jpeg/webp/freetype), `zlib`, `openssl`, `curl`, `xml`, `json` y `opcache` para producción.
-- **Servidor Web:** Apache 2.4 requerido para respetar los 17 archivos `.htaccess` del proyecto (`AllowOverride` con `Limit Options Indexes FileInfo`, módulos `rewrite`, `headers`, `deflate`, `expires`, `remoteip`).
+- **Servidor Web:** Apache 2.4 requerido para respetar los 17 archivos `.htaccess` del proyecto (`AllowOverride` con `AuthConfig Limit Options Indexes FileInfo`, módulos `rewrite`, `headers`, `deflate`, `expires`, `remoteip`, `setenvif`, `autoindex` para `IndexIgnore` con `Options -Indexes` bloqueando listados, y `authz_groupfile` para `AuthGroupFile` en `download/.htaccess`).
 - **Configuración unificada v3.0:** Un único archivo `includes/configure.php` (ya ignorado por `zencart/.gitignore`) sirve tanto al catálogo como al panel admin.
 - **Reverse Proxy y HTTPS:** `zencart/includes/classes/Request.php` soporta la constante `TRUSTED_PROXIES` (IPs exactas o CIDR) para aceptar `X-Forwarded-Proto: https` y la IP real del cliente solo desde el proxy de confianza.
 - **Carpetas escribibles en ejecución:** `logs/`, `cache/`, `images/`, `media/`, `pub/`, `download/` y (opcionalmente para Define Pages) `includes/languages/english/html_includes/`. En desarrollo durante `zc_install`, también `includes/configure.php` y `zc_install/includes/nginx_conf/`.
@@ -122,7 +122,7 @@ Internet / Localhost
 #### Zen Cart (`infra/zencart/Dockerfile` multi-stage)
 - **Stage `base`** (`php:${PHP_VERSION:-8.4}-apache-bookworm`):
   - Extensiones PHP: `mysqli`, `pdo_mysql`, `zip`, `intl`, `gd` (jpeg/webp/freetype), `opcache` (+ built-ins `mbstring`, `fileinfo`, `curl`, `openssl`, `xml`, `json`, `zlib`).
-  - Apache escucha en puerto no privilegiado `8080` ejecutándose como usuario no-root (`www-data`, UID 33 o usuario dedicado sin privilegios), con `ServerTokens Prod`, `ServerSignature Off`, `TraceEnable Off`, módulos `rewrite`, `headers`, `deflate`, `expires`, `remoteip` activos, `autoindex` y `status` desactivados, y `AllowOverride Limit Options Indexes FileInfo` para que los 17 `.htaccess` de Zen Cart operen al 100%.
+  - Apache escucha en puerto no privilegiado `8080` ejecutándose como usuario no-root (`www-data`, UID 33 o usuario dedicado sin privilegios), con `ServerTokens Prod`, `ServerSignature Off`, `TraceEnable Off`, módulos `rewrite`, `headers`, `deflate`, `expires`, `remoteip`, `setenvif`, `autoindex` (con `Options -Indexes` bloqueando listados de directorio) y `authz_groupfile` activos, `status` desactivado, y `AllowOverride AuthConfig Limit Options Indexes FileInfo` para que los 17 `.htaccess` de Zen Cart operen al 100%.
   - `php.ini` base seguro: `expose_php = Off`, `session.auto_start = 0`, `session.cookie_httponly = 1`, `session.cookie_samesite = Lax`, `session.use_strict_mode = 1`, `allow_url_include = Off`.
 - **Stage `dev`** (desde `base`):
   - Incluye Composer y Xdebug (desactivado por defecto con `XDEBUG_MODE=off`), `display_errors = On`, `opcache.validate_timestamps = 1`.
