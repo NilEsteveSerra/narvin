@@ -691,19 +691,23 @@
         return;
       }
 
-      const pdpDec = event.target.closest('[data-cz8-pdp-qty-dec]');
-      const pdpInc = event.target.closest('[data-cz8-pdp-qty-inc]');
+      const pdpDec = event.target.closest('[data-cz8-pdp-qty-dec], [data-cz8-cart-qty-dec]');
+      const pdpInc = event.target.closest('[data-cz8-pdp-qty-inc], [data-cz8-cart-qty-inc]');
       if (pdpDec || pdpInc) {
         const box = (pdpDec || pdpInc).closest('.cz8-count-input');
-        const input = box ? box.querySelector('[data-cz8-pdp-qty]') : null;
+        const input = box ? box.querySelector('[data-cz8-pdp-qty], input[name="cart_quantity[]"], input[type="number"], input[type="text"]') : null;
         if (!input) {
           return;
         }
-        const min = Math.max(1, parseInt(input.getAttribute('min') || '1', 10) || 1);
+        const isCartPage = Boolean((pdpDec || pdpInc).closest('[data-cz8-cart-qty-dec], [data-cz8-cart-qty-inc]'));
+        const defaultMin = isCartPage ? 0 : 1;
+        const minAttr = input.getAttribute('min');
+        const min = minAttr !== null ? (parseInt(minAttr, 10) || defaultMin) : defaultMin;
         const maxAttr = parseInt(input.getAttribute('max') || '0', 10);
         const max = maxAttr > 0 ? maxAttr : Infinity;
-        const current = parseInt(input.value || String(min), 10) || min;
-        const next = pdpInc ? Math.min(max, current + 1) : Math.max(min, current - 1);
+        const current = parseInt(input.value || String(min), 10);
+        const safeCurrent = Number.isNaN(current) ? min : current;
+        const next = pdpInc ? Math.min(max, safeCurrent + 1) : Math.max(min, safeCurrent - 1);
         input.value = String(next);
         input.dispatchEvent(new Event('change', { bubbles: true }));
       }
