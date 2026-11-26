@@ -29,7 +29,6 @@ return [
     'TEXT_CZ8_SHOW_THEME_SWITCHER' => 'Show Light/Dark Switcher in Header',
     'TEXT_CZ8_SHOW_OFFCANVAS_CART' => 'Enable Offcanvas Mini-Cart Drawer',
     'TEXT_CZ8_PROMO_TOPBAR' => 'Show Promotional Top Bar',
-    'TEXT_CZ8_FREE_SHIPPING_THRESHOLD' => 'Free Shipping Bar Threshold',
 
     'TEXT_CZ8_COLOR_PRIMARY' => 'Primary (--cz-primary)',
     'TEXT_CZ8_COLOR_SECONDARY' => 'Secondary (--cz-secondary)',

@@ -62,7 +62,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             'show_theme_switcher' => !empty($_POST['show_theme_switcher']),
             'show_offcanvas_cart' => !empty($_POST['show_offcanvas_cart']),
             'promo_topbar' => !empty($_POST['promo_topbar']),
-            'free_shipping_threshold' => (string)($_POST['free_shipping_threshold'] ?? '100'),
             'body_font' => (string)($_POST['body_font'] ?? 'inter'),
             'heading_font' => (string)($_POST['heading_font'] ?? 'inter'),
             'base_font_size' => (string)($_POST['base_font_size'] ?? '1rem'),
@@ -212,11 +211,6 @@ $compiledPreview = ThemeConfig::compileThemeCss(ThemeConfig::getConfig());
                                 <option value="dark" <?= ($formConfig['color_mode'] ?? 'auto') === 'dark' ? 'selected' : '' ?>><?= zen_output_string_protected(TEXT_CZ8_COLOR_MODE_DARK) ?></option>
                                 <option value="auto" <?= ($formConfig['color_mode'] ?? 'auto') === 'auto' ? 'selected' : '' ?>><?= zen_output_string_protected(TEXT_CZ8_COLOR_MODE_AUTO) ?></option>
                             </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="cz8-free-shipping"><?= zen_output_string_protected(TEXT_CZ8_FREE_SHIPPING_THRESHOLD) ?></label>
-                            <input type="number" step="0.01" min="0" max="100000" name="free_shipping_threshold" id="cz8-free-shipping" class="form-control" value="<?= zen_output_string_protected((string)($formConfig['free_shipping_threshold'] ?? '100')) ?>">
                         </div>
 
                         <div class="checkbox">

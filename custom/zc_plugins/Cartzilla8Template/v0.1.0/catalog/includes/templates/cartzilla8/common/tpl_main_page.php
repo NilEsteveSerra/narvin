@@ -28,7 +28,6 @@ $cz8Parts = class_exists(ThemeConfig::class) ? ThemeConfig::getEffectiveParts() 
     'product_detail' => 'electronics',
     'show_theme_switcher' => true,
     'show_offcanvas_cart' => true,
-    'free_shipping_threshold' => 100.0,
     'promo_topbar' => true,
 ];
 

@@ -47,7 +47,6 @@ class ThemeConfig
             'color_mode' => 'auto',
             'show_theme_switcher' => true,
             'show_offcanvas_cart' => true,
-            'free_shipping_threshold' => 100.0,
             'promo_topbar' => true,
         ],
         'fashion_v1' => [
@@ -75,7 +74,6 @@ class ThemeConfig
             'color_mode' => 'auto',
             'show_theme_switcher' => true,
             'show_offcanvas_cart' => true,
-            'free_shipping_threshold' => 120.0,
             'promo_topbar' => true,
         ],
         'fashion_v2' => [
@@ -103,7 +101,6 @@ class ThemeConfig
             'color_mode' => 'auto',
             'show_theme_switcher' => true,
             'show_offcanvas_cart' => true,
-            'free_shipping_threshold' => 150.0,
             'promo_topbar' => true,
         ],
         'furniture' => [
@@ -131,7 +128,6 @@ class ThemeConfig
             'color_mode' => 'auto',
             'show_theme_switcher' => true,
             'show_offcanvas_cart' => true,
-            'free_shipping_threshold' => 250.0,
             'promo_topbar' => true,
         ],
         'grocery' => [
@@ -159,7 +155,6 @@ class ThemeConfig
             'color_mode' => 'auto',
             'show_theme_switcher' => true,
             'show_offcanvas_cart' => true,
-            'free_shipping_threshold' => 75.0,
             'promo_topbar' => true,
         ],
     ];
@@ -298,7 +293,6 @@ class ThemeConfig
             'color_mode' => $p['color_mode'],
             'show_theme_switcher' => (bool)$p['show_theme_switcher'],
             'show_offcanvas_cart' => (bool)$p['show_offcanvas_cart'],
-            'free_shipping_threshold' => (float)$p['free_shipping_threshold'],
             'promo_topbar' => (bool)$p['promo_topbar'],
             'body_font' => $p['body_font'],
             'heading_font' => $p['heading_font'],
@@ -359,10 +353,6 @@ class ThemeConfig
             if (array_key_exists($boolKey, $decoded)) {
                 $merged[$boolKey] = (bool)$decoded[$boolKey];
             }
-        }
-        if (isset($decoded['free_shipping_threshold']) && is_numeric($decoded['free_shipping_threshold'])) {
-            $threshold = (float)$decoded['free_shipping_threshold'];
-            $merged['free_shipping_threshold'] = max(0.0, min(100000.0, $threshold));
         }
 
         foreach (self::COLOR_KEYS as $colorKey) {
@@ -458,18 +448,6 @@ class ThemeConfig
                     : in_array(strtolower(trim((string)$rawBool)), ['1', 'true', 'on', 'yes'], true);
             } else {
                 $normalized[$boolKey] = false;
-            }
-        }
-
-        if (array_key_exists('free_shipping_threshold', $input)) {
-            $rawThreshold = trim((string)$input['free_shipping_threshold']);
-            if ($rawThreshold === '') {
-                $normalized['free_shipping_threshold'] = 0.0;
-            } elseif (!is_numeric($rawThreshold) || (float)$rawThreshold < 0 || (float)$rawThreshold > 100000) {
-                $error = 'Free shipping threshold must be a number between 0 and 100000.';
-                return false;
-            } else {
-                $normalized['free_shipping_threshold'] = round((float)$rawThreshold, 2);
             }
         }
 
@@ -573,7 +551,6 @@ class ThemeConfig
             'color_mode' => self::normalizeColorMode((string)($cfg['color_mode'] ?? 'auto')) ?? 'auto',
             'show_theme_switcher' => (bool)($cfg['show_theme_switcher'] ?? true),
             'show_offcanvas_cart' => (bool)($cfg['show_offcanvas_cart'] ?? true),
-            'free_shipping_threshold' => (float)($cfg['free_shipping_threshold'] ?? 100.0),
             'promo_topbar' => (bool)($cfg['promo_topbar'] ?? true),
         ];
     }
@@ -792,6 +769,7 @@ class ThemeConfig
         foreach ($palettes as $name => $p) {
             $lines[] = "  --cz-{$name}: {$p['hex']};";
             $lines[] = "  --cz-{$name}-rgb: {$p['rgb']};";
+            $lines[] = "  --cz-{$name}-contrast: {$p['contrast']};";
         }
         $lines[] = "  --cz-body-font-family: {$bodyFontStack};";
         $lines[] = "  --cz-heading-font-family: {$headingFontStack};";

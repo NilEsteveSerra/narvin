@@ -299,7 +299,12 @@
       el.textContent = cart.subtotal_formatted || '';
     });
 
-    if (shipping) {
+    const shippingBox = document.querySelector('[data-cz8-shipping-box]');
+    if (shippingBox) {
+      shippingBox.classList.toggle('d-none', !(shipping && shipping.enabled));
+    }
+
+    if (shipping && shipping.enabled) {
       const bar = document.querySelector('[data-cz8-shipping-bar]');
       if (bar) {
         bar.style.width = `${Math.min(100, Math.max(0, Number(shipping.percent || 0)))}%`;
@@ -307,9 +312,11 @@
       }
       const msg = document.querySelector('[data-cz8-shipping-text]');
       if (msg) {
-        msg.textContent = shipping.qualified
-          ? strings.freeShippingUnlocked
-          : strings.freeShippingAway.replace('%s', shipping.remaining_formatted || '');
+        msg.textContent = (typeof shipping.message === 'string' && shipping.message.trim() !== '')
+          ? shipping.message
+          : (shipping.qualified
+            ? strings.freeShippingUnlocked
+            : strings.freeShippingAway.replace('%s', shipping.remaining_formatted || ''));
       }
     }
 

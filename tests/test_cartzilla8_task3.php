@@ -774,9 +774,89 @@ $assert(
     && str_contains($jsSource, 'cloneNode(true)')
     && str_contains($jsSource, '[data-cz8-cart-item-template]')
     && str_contains($jsSource, '[data-cz8-search-item-template]')
+    && str_contains($jsSource, 'data-cz8-shipping-box')
+    && str_contains($jsSource, 'shipping.message')
     && !str_contains($jsSource, 'document.createElement('),
-    'offcanvas_cart.php and jscript_cartzilla8.js hydrate PHP <template> markup with zero document.createElement() and zero .count-input'
+    'offcanvas_cart.php and jscript_cartzilla8.js hydrate PHP <template> markup and dynamic shipping progress box'
 );
+
+// 10. ShippingProgress + NOTIFY_NARVIN_SHIPPING_PROGRESS & removal of free_shipping_threshold
+require_once $pluginRoot . '/catalog/includes/classes/Shipping/ShippingProgress.php';
+$themeDefaults = \Zencart\Plugins\Catalog\Cartzilla8Template\Config\ThemeConfig::getDefaults();
+$adminThemeSrc = (string)file_get_contents($pluginRoot . '/admin/cartzilla8_theme.php');
+$assert(
+    !array_key_exists('free_shipping_threshold', $themeDefaults)
+    && !str_contains($adminThemeSrc, 'free_shipping_threshold'),
+    'free_shipping_threshold removed from ThemeConfig defaults and Admin Customizer UI'
+);
+
+$spDisabled = \Zencart\Plugins\Catalog\Cartzilla8Template\Shipping\ShippingProgress::resolve(
+    $_SESSION['cart'],
+    $GLOBALS['currencies'],
+    $GLOBALS['zco_notifier'],
+    'cartzilla8'
+);
+$assert(
+    $spDisabled['enabled'] === false && $spDisabled['threshold'] === 0.0 && $spDisabled['message'] === '',
+    'ShippingProgress returns enabled=false when ot_shipping is disabled and no observer responds'
+);
+
+$shippingObserver = new class {
+    public function notify_narvin_shipping_progress(object $class, string $eventID, array $context, array &$progress): void
+    {
+        if (($context['template_key'] ?? '') === 'cartzilla8') {
+            $progress['enabled'] = true;
+            $progress['threshold'] = 75.0;
+            $progress['message'] = 'Envio gratis Peninsula desde 75 EUR';
+            $progress['topbar_message'] = 'Portes gratis Peninsula > 75 EUR';
+        }
+    }
+};
+$GLOBALS['zco_notifier']->attach($shippingObserver, [\Zencart\Plugins\Catalog\Cartzilla8Template\Shipping\ShippingProgress::NOTIFIER_EVENT]);
+
+$spOverride = \Zencart\Plugins\Catalog\Cartzilla8Template\Shipping\ShippingProgress::resolve(
+    $_SESSION['cart'],
+    $GLOBALS['currencies'],
+    $GLOBALS['zco_notifier'],
+    'cartzilla8'
+);
+$assert(
+    $spOverride['enabled'] === true
+    && $spOverride['threshold'] === 75.0
+    && $spOverride['message'] === 'Envio gratis Peninsula desde 75 EUR'
+    && $spOverride['topbar_message'] === 'Portes gratis Peninsula > 75 EUR',
+    'NOTIFY_NARVIN_SHIPPING_PROGRESS observer overrides enabled, threshold, and messages'
+);
+
+$_POST = ['products_id' => 7, 'cart_quantity' => 1, 'securityToken' => 'valid_csrf_token_abc123'];
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$ajaxSp = $ajax->cartAdd();
+$assert(
+    ($ajaxSp['shipping_progress']['enabled'] ?? false) === true
+    && ($ajaxSp['shipping_progress']['message'] ?? '') === 'Envio gratis Peninsula desde 75 EUR',
+    'zcAjaxCartzilla8::cartAdd propagates NOTIFY_NARVIN_SHIPPING_PROGRESS payload'
+);
+$_SESSION['cart']->remove('7');
+
+ob_start();
+require $tplDir . '/partials/offcanvas_cart.php';
+$ocShippingOut = (string)ob_get_clean();
+$assert(
+    str_contains($ocShippingOut, 'data-cz8-shipping-box')
+    && str_contains($ocShippingOut, 'Envio gratis Peninsula desde 75 EUR')
+    && !str_contains($ocShippingOut, 'w-100 d-none" data-cz8-shipping-box'),
+    'offcanvas_cart.php shows shipping box with observer message when enabled'
+);
+
+ob_start();
+require $tplDir . '/common/tpl_header.php';
+$headerShippingOut = (string)ob_get_clean();
+$assert(
+    str_contains($headerShippingOut, 'Portes gratis Peninsula &gt; 75 EUR'),
+    'header_electronics.php renders escaped NOTIFY_NARVIN_SHIPPING_PROGRESS topbar message'
+);
+
+base::$listeners[\Zencart\Plugins\Catalog\Cartzilla8Template\Shipping\ShippingProgress::NOTIFIER_EVENT] = [];
 
 ob_start();
 require $tplDir . '/partials/offcanvas_categories.php';

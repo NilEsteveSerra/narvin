@@ -6,28 +6,36 @@ declare(strict_types=1);
  */
 
 use Zencart\Plugins\Catalog\Cartzilla8Template\Config\ThemeConfig;
+use Zencart\Plugins\Catalog\Cartzilla8Template\Shipping\ShippingProgress;
 
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
+if (!class_exists(ShippingProgress::class)) {
+    $shippingProgressFile = dirname(__DIR__, 4) . '/classes/Shipping/ShippingProgress.php';
+    if (is_file($shippingProgressFile)) {
+        require_once $shippingProgressFile;
+    }
+}
+
 $cz8Parts = class_exists(ThemeConfig::class) ? ThemeConfig::getEffectiveParts() : [
     'show_theme_switcher' => true,
     'show_offcanvas_cart' => true,
-    'free_shipping_threshold' => 100.0,
     'promo_topbar' => true,
 ];
 
-$cz8CartCount = (isset($_SESSION['cart']) && is_object($_SESSION['cart'])) ? (int)$_SESSION['cart']->count_contents() : 0;
+$cz8Cart = $_SESSION['cart'] ?? null;
+$cz8Shipping = ShippingProgress::resolve(
+    is_object($cz8Cart) ? $cz8Cart : null,
+    isset($currencies) && is_object($currencies) ? $currencies : null,
+    isset($zco_notifier) && is_object($zco_notifier) ? $zco_notifier : null,
+    'cartzilla8'
+);
+
+$cz8CartCount = is_object($cz8Cart) ? (int)$cz8Cart->count_contents() : 0;
 $cz8WebCatalog = (defined('DIR_WS_CATALOG') ? rtrim((string)DIR_WS_CATALOG, '/') : '') . '/';
 $cz8ImgPrefix = $cz8WebCatalog . (defined('DIR_WS_IMAGES') ? ltrim((string)DIR_WS_IMAGES, '/') : 'images/');
-
-$cz8FormatThreshold = static function (float $amount) use (&$currencies): string {
-    if (isset($currencies) && is_object($currencies) && method_exists($currencies, 'format')) {
-        return (string)$currencies->format($amount);
-    }
-    return '$' . number_format($amount, 0);
-};
 
 // Fetch active categories for mega-menu in a single bound query
 $cz8TopCategories = [];
@@ -73,12 +81,12 @@ $cz8KeepParams = function_exists('zen_get_all_get_params')
 $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
 ?>
 <div id="top"></div>
-<?php if (!empty($cz8Parts['promo_topbar']) && (float)($cz8Parts['free_shipping_threshold'] ?? 0) > 0) { ?>
+<?php if (!empty($cz8Parts['promo_topbar']) && !empty($cz8Shipping['enabled']) && $cz8Shipping['topbar_message'] !== '') { ?>
 <div class="alert alert-dismissible bg-dark text-white rounded-0 py-2 px-0 m-0 fade show border-bottom border-secondary border-opacity-25" data-bs-theme="dark">
     <div class="container position-relative d-flex align-items-center justify-content-center fs-xs py-1">
         <span class="badge bg-primary me-2"><?= zen_output_string_protected(defined('TEXT_CZ8_PROMO_BADGE') ? TEXT_CZ8_PROMO_BADGE : 'Special Offer') ?></span>
         <span class="text-truncate">
-            <?= zen_output_string_protected(sprintf(defined('TEXT_CZ8_PROMO_TEXT') ? TEXT_CZ8_PROMO_TEXT : 'Free shipping on orders over %s', $cz8FormatThreshold((float)$cz8Parts['free_shipping_threshold']))) ?>
+            <?= zen_output_string_protected((string)$cz8Shipping['topbar_message']) ?>
         </span>
     </div>
 </div>

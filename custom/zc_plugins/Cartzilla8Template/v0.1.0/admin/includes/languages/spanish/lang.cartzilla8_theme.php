@@ -29,7 +29,6 @@ return [
     'TEXT_CZ8_SHOW_THEME_SWITCHER' => 'Mostrar Selector Claro/Oscuro en Cabecera',
     'TEXT_CZ8_SHOW_OFFCANVAS_CART' => 'Activar Mini-Carrito Deslizable',
     'TEXT_CZ8_PROMO_TOPBAR' => 'Mostrar Barra Superior Promocional',
-    'TEXT_CZ8_FREE_SHIPPING_THRESHOLD' => 'Umbral de Envío Gratis',
 
     'TEXT_CZ8_COLOR_PRIMARY' => 'Primario (--cz-primary)',
     'TEXT_CZ8_COLOR_SECONDARY' => 'Secundario (--cz-secondary)',

@@ -6,19 +6,28 @@ declare(strict_types=1);
  */
 
 use Zencart\Plugins\Catalog\Cartzilla8Template\Config\ThemeConfig;
+use Zencart\Plugins\Catalog\Cartzilla8Template\Shipping\ShippingProgress;
 
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
-$cz8Parts = class_exists(ThemeConfig::class) ? ThemeConfig::getEffectiveParts() : ['free_shipping_threshold' => 100.0];
-$cz8Threshold = max(0.0, (float)($cz8Parts['free_shipping_threshold'] ?? 100.0));
+if (!class_exists(ShippingProgress::class)) {
+    $shippingProgressFile = dirname(__DIR__, 3) . '/classes/Shipping/ShippingProgress.php';
+    if (is_file($shippingProgressFile)) {
+        require_once $shippingProgressFile;
+    }
+}
+
 $cz8Cart = $_SESSION['cart'] ?? null;
 $cz8Subtotal = is_object($cz8Cart) ? (float)$cz8Cart->show_total() : 0.0;
 $cz8Products = is_object($cz8Cart) ? ($cz8Cart->get_products() ?: []) : [];
-$cz8Remaining = max(0.0, $cz8Threshold - $cz8Subtotal);
-$cz8ProgressPct = $cz8Threshold > 0.0 ? (int)min(100, max(0, round(($cz8Subtotal / $cz8Threshold) * 100))) : 100;
-$cz8Qualified = $cz8Threshold <= 0.0 || $cz8Subtotal >= $cz8Threshold;
+$cz8Shipping = ShippingProgress::resolve(
+    is_object($cz8Cart) ? $cz8Cart : null,
+    isset($currencies) && is_object($currencies) ? $currencies : null,
+    isset($zco_notifier) && is_object($zco_notifier) ? $zco_notifier : null,
+    'cartzilla8'
+);
 
 $cz8FormatMoney = static function (float $val) use (&$currencies): string {
     if (isset($currencies) && is_object($currencies) && method_exists($currencies, 'format')) {
@@ -35,18 +44,12 @@ $cz8ImgPrefix = $cz8WebCatalog . (defined('DIR_WS_IMAGES') ? ltrim((string)DIR_W
             <h4 class="offcanvas-title" id="shoppingCartLabel"><?= zen_output_string_protected(defined('TEXT_CZ8_SHOPPING_CART') ? TEXT_CZ8_SHOPPING_CART : 'Shopping cart') ?></h4>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="<?= zen_output_string_protected(defined('TEXT_CZ8_CLOSE') ? TEXT_CZ8_CLOSE : 'Close') ?>"></button>
         </div>
-        <?php if ($cz8Threshold > 0.0) { ?>
-        <p class="fs-sm mb-2" data-cz8-shipping-text>
-            <?php if ($cz8Qualified) { ?>
-                <?= zen_output_string_protected(defined('TEXT_CZ8_FREE_SHIPPING_UNLOCKED') ? TEXT_CZ8_FREE_SHIPPING_UNLOCKED : 'Congratulations! You have unlocked Free Shipping!') ?>
-            <?php } else { ?>
-                <?= zen_output_string_protected(sprintf(defined('TEXT_CZ8_FREE_SHIPPING_AWAY') ? TEXT_CZ8_FREE_SHIPPING_AWAY : 'Add %s more to qualify for Free Shipping!', $cz8FormatMoney($cz8Remaining))) ?>
-            <?php } ?>
-        </p>
-        <div class="progress w-100" role="progressbar" aria-label="Free shipping progress" aria-valuenow="<?= $cz8ProgressPct ?>" aria-valuemin="0" aria-valuemax="100" style="height: 4px">
-            <div class="progress-bar bg-warning rounded-pill" data-cz8-shipping-bar style="width: <?= $cz8ProgressPct ?>%"></div>
+        <div class="w-100<?= empty($cz8Shipping['enabled']) ? ' d-none' : '' ?>" data-cz8-shipping-box>
+            <p class="fs-sm mb-2" data-cz8-shipping-text><?= zen_output_string_protected((string)($cz8Shipping['message'] ?? '')) ?></p>
+            <div class="progress w-100" role="progressbar" aria-label="Free shipping progress" aria-valuenow="<?= (int)($cz8Shipping['percent'] ?? 0) ?>" aria-valuemin="0" aria-valuemax="100" style="height: 4px">
+                <div class="progress-bar bg-warning rounded-pill" data-cz8-shipping-bar style="width: <?= (int)($cz8Shipping['percent'] ?? 0) ?>%"></div>
+            </div>
         </div>
-        <?php } ?>
     </div>
 
     <div class="offcanvas-body d-flex flex-column gap-4 pt-2" data-cz8-cart-items>

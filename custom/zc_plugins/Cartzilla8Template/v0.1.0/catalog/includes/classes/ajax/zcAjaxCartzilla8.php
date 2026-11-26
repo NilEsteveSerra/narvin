@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Zencart\Plugins\Catalog\Cartzilla8Template\Config\ThemeConfig;
+use Zencart\Plugins\Catalog\Cartzilla8Template\Shipping\ShippingProgress;
 
 if (!defined('IS_ADMIN_FLAG') && !defined('IS_AJAX_REQUEST')) {
     die('Illegal Access');
@@ -12,6 +13,12 @@ if (!class_exists(ThemeConfig::class)) {
     $themeConfigFile = dirname(__DIR__) . '/Config/ThemeConfig.php';
     if (is_file($themeConfigFile)) {
         require_once $themeConfigFile;
+    }
+}
+if (!class_exists(ShippingProgress::class)) {
+    $shippingProgressFile = dirname(__DIR__) . '/Shipping/ShippingProgress.php';
+    if (is_file($shippingProgressFile)) {
+        require_once $shippingProgressFile;
     }
 }
 
@@ -450,12 +457,14 @@ class zcAjaxCartzilla8 extends base
     /**
      * @return array{
      *   cart: array{count: int|float, subtotal: float, subtotal_formatted: string, items: list<array<string, mixed>>},
-     *   shipping_progress: array{threshold: float, current: float, remaining: float, remaining_formatted: string, percent: int, qualified: bool},
+     *   shipping_progress: array{enabled: bool, threshold: float, current: float, remaining: float, remaining_formatted: string, threshold_formatted: string, percent: int, qualified: bool, message: string, topbar_message: string},
      *   securityToken: string
      * }
      */
     private function buildCartPayload(): array
     {
+        global $currencies, $zco_notifier;
+
         $cart = $_SESSION['cart'] ?? null;
         $count = 0;
         $subtotal = 0.0;
@@ -494,10 +503,12 @@ class zcAjaxCartzilla8 extends base
             }
         }
 
-        $parts = class_exists(ThemeConfig::class) ? ThemeConfig::getEffectiveParts() : ['free_shipping_threshold' => 100.0];
-        $threshold = max(0.0, (float)($parts['free_shipping_threshold'] ?? 100.0));
-        $remaining = max(0.0, $threshold - $subtotal);
-        $percent = $threshold > 0.0 ? (int)min(100, max(0, round(($subtotal / $threshold) * 100))) : 100;
+        $shippingProgress = ShippingProgress::resolve(
+            is_object($cart) ? $cart : null,
+            isset($currencies) && is_object($currencies) ? $currencies : null,
+            isset($zco_notifier) && is_object($zco_notifier) ? $zco_notifier : null,
+            'cartzilla8'
+        );
 
         return [
             'cart' => [
@@ -506,14 +517,7 @@ class zcAjaxCartzilla8 extends base
                 'subtotal_formatted' => $this->formatMoney($subtotal),
                 'items' => $items,
             ],
-            'shipping_progress' => [
-                'threshold' => $threshold,
-                'current' => $subtotal,
-                'remaining' => $remaining,
-                'remaining_formatted' => $this->formatMoney($remaining),
-                'percent' => $percent,
-                'qualified' => $threshold <= 0.0 || $subtotal >= $threshold,
-            ],
+            'shipping_progress' => $shippingProgress,
             'securityToken' => is_string($_SESSION['securityToken'] ?? null) ? $_SESSION['securityToken'] : '',
         ];
     }

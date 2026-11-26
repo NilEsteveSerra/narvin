@@ -6,6 +6,7 @@ declare(strict_types=1);
  */
 
 use Zencart\Plugins\Catalog\Cartzilla8Template\Config\ThemeConfig;
+use Zencart\Plugins\Catalog\Cartzilla8Template\Shipping\ShippingProgress;
 use Zencart\Plugins\Catalog\NarvinPageBuilder\Renderer\PageBuilderRenderer;
 
 if (!defined('IS_ADMIN_FLAG')) {
@@ -13,19 +14,21 @@ if (!defined('IS_ADMIN_FLAG')) {
 }
 
 $cz8TemplateBase = dirname(__DIR__) . '/';
-$cz8CheckoutStep = 'cart';
-$cz8Parts = class_exists(ThemeConfig::class) ? ThemeConfig::getEffectiveParts() : ['free_shipping_threshold' => 100.0];
-$cz8Threshold = max(0.0, (float)($cz8Parts['free_shipping_threshold'] ?? 100.0));
-$cz8SubtotalVal = isset($_SESSION['cart']) && is_object($_SESSION['cart']) ? (float)$_SESSION['cart']->show_total() : 0.0;
-$cz8Remaining = max(0.0, $cz8Threshold - $cz8SubtotalVal);
-$cz8ProgressPct = $cz8Threshold > 0.0 ? (int)min(100, max(0, round(($cz8SubtotalVal / $cz8Threshold) * 100))) : 100;
-$cz8Qualified = $cz8Threshold <= 0.0 || $cz8SubtotalVal >= $cz8Threshold;
-$cz8FormatMoney = static function (float $val) use (&$currencies): string {
-    if (isset($currencies) && is_object($currencies) && method_exists($currencies, 'format')) {
-        return (string)$currencies->format($val);
+if (!class_exists(ShippingProgress::class)) {
+    $shippingProgressFile = dirname(__DIR__, 3) . '/classes/Shipping/ShippingProgress.php';
+    if (is_file($shippingProgressFile)) {
+        require_once $shippingProgressFile;
     }
-    return '$' . number_format($val, 2);
-};
+}
+
+$cz8CheckoutStep = 'cart';
+$cz8Cart = $_SESSION['cart'] ?? null;
+$cz8Shipping = ShippingProgress::resolve(
+    is_object($cz8Cart) ? $cz8Cart : null,
+    isset($currencies) && is_object($currencies) ? $currencies : null,
+    isset($zco_notifier) && is_object($zco_notifier) ? $zco_notifier : null,
+    'cartzilla8'
+);
 ?>
 <div class="centerColumn container pb-5 mb-2 mb-md-3 mb-lg-4" id="shoppingCartDefault">
     <?php require $cz8TemplateBase . 'partials/checkout_steps.php'; ?>
@@ -44,19 +47,18 @@ $cz8FormatMoney = static function (float $val) use (&$currencies): string {
 
         <div class="row g-4 align-items-start">
             <div class="col-lg-8">
-                <?php if ($cz8Threshold > 0.0) { ?>
+                <?php if (!empty($cz8Shipping['enabled'])) { ?>
                     <div class="card border rounded-4 p-3 p-sm-4 mb-4">
                         <p class="fs-sm fw-medium mb-2">
-                            <?php if ($cz8Qualified) { ?>
+                            <?php if (!empty($cz8Shipping['qualified'])) { ?>
                                 <i class="ci-check-circle text-success me-1" aria-hidden="true"></i>
-                                <?= zen_output_string_protected(defined('TEXT_CZ8_FREE_SHIPPING_UNLOCKED') ? TEXT_CZ8_FREE_SHIPPING_UNLOCKED : 'Congratulations! You have unlocked Free Shipping!') ?>
                             <?php } else { ?>
                                 <i class="ci-delivery text-warning me-1" aria-hidden="true"></i>
-                                <?= zen_output_string_protected(sprintf(defined('TEXT_CZ8_FREE_SHIPPING_AWAY') ? TEXT_CZ8_FREE_SHIPPING_AWAY : 'Add %s more to qualify for Free Shipping!', $cz8FormatMoney($cz8Remaining))) ?>
                             <?php } ?>
+                            <?= zen_output_string_protected((string)($cz8Shipping['message'] ?? '')) ?>
                         </p>
-                        <div class="progress w-100" role="progressbar" aria-label="Free shipping progress" aria-valuenow="<?= $cz8ProgressPct ?>" aria-valuemin="0" aria-valuemax="100" style="height: 5px;">
-                            <div class="progress-bar bg-warning rounded-pill" style="width: <?= $cz8ProgressPct ?>%;"></div>
+                        <div class="progress w-100" role="progressbar" aria-label="Free shipping progress" aria-valuenow="<?= (int)($cz8Shipping['percent'] ?? 0) ?>" aria-valuemin="0" aria-valuemax="100" style="height: 5px;">
+                            <div class="progress-bar bg-warning rounded-pill" style="width: <?= (int)($cz8Shipping['percent'] ?? 0) ?>%;"></div>
                         </div>
                     </div>
                 <?php } ?>

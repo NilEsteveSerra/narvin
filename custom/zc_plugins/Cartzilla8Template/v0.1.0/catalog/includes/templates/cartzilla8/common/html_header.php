@@ -39,7 +39,6 @@ $cz8Parts = class_exists(ThemeConfig::class) ? ThemeConfig::getEffectiveParts($c
     'color_mode' => 'auto',
     'show_theme_switcher' => true,
     'show_offcanvas_cart' => true,
-    'free_shipping_threshold' => 100.0,
     'promo_topbar' => true,
 ];
 $cz8ColorMode = (string)($cz8Parts['color_mode'] ?? 'auto');
@@ -158,7 +157,6 @@ $cz8ClientConfig = [
     'securityToken' => is_string($_SESSION['securityToken'] ?? null) ? $_SESSION['securityToken'] : '',
     'colorMode' => $cz8ColorMode,
     'showOffcanvasCart' => (bool)($cz8Parts['show_offcanvas_cart'] ?? true),
-    'freeShippingThreshold' => (float)($cz8Parts['free_shipping_threshold'] ?? 100.0),
     'strings' => [
         'addToCart' => defined('TEXT_CZ8_ADD_TO_CART') ? TEXT_CZ8_ADD_TO_CART : 'Add to cart',
         'adding' => defined('TEXT_CZ8_ADDING') ? TEXT_CZ8_ADDING : 'Adding...',
