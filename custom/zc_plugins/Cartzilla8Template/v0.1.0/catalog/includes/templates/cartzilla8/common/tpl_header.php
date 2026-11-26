@@ -40,3 +40,4 @@ if (!is_file($headerPartial)) {
 }
 
 require $headerPartial;
+require $cz8TemplateFsBase . 'partials/live_search_templates.php';

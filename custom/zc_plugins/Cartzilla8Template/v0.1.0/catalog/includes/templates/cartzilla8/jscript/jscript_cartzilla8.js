@@ -198,99 +198,88 @@
     return response.json();
   };
 
-  const buildCartItemNode = (item) => {
-    const row = document.createElement('div');
-    row.className = 'd-flex align-items-center';
-
-    const imgLink = document.createElement('a');
-    imgLink.className = 'flex-shrink-0';
-    imgLink.setAttribute('href', item.url || '#');
-
-    if (item.image) {
-      const img = document.createElement('img');
-      img.setAttribute('src', item.image);
-      img.setAttribute('width', '96');
-      img.setAttribute('height', '96');
-      img.setAttribute('alt', item.name || '');
-      img.className = 'rounded object-fit-contain bg-body-tertiary p-1';
-      imgLink.appendChild(img);
-    } else {
-      const placeholder = document.createElement('span');
-      placeholder.className = 'd-inline-flex align-items-center justify-content-center rounded bg-body-tertiary text-body-secondary';
-      placeholder.style.width = '96px';
-      placeholder.style.height = '96px';
-      const icon = document.createElement('i');
-      icon.className = 'ci-shopping-bag fs-3';
-      placeholder.appendChild(icon);
-      imgLink.appendChild(placeholder);
+  const safeUrl = (url, fallback = '#') => {
+    if (typeof url !== 'string') {
+      return fallback;
     }
-    row.appendChild(imgLink);
+    const trimmed = url.trim();
+    if (!trimmed) {
+      return fallback;
+    }
+    const lower = trimmed.toLowerCase();
+    if (lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('data:')) {
+      return fallback;
+    }
+    return trimmed;
+  };
 
-    const body = document.createElement('div');
-    body.className = 'w-100 min-w-0 ps-3';
+  const cloneTemplate = (selector, scope) => {
+    const tpl = (scope ? scope.querySelector(selector) : null) || document.querySelector(selector);
+    return tpl && tpl.content ? tpl.content.cloneNode(true) : null;
+  };
 
-    const title = document.createElement('h5');
-    title.className = 'd-flex animate-underline mb-2';
-    const titleLink = document.createElement('a');
-    titleLink.className = 'd-block fs-sm fw-medium text-truncate animate-target';
-    titleLink.setAttribute('href', item.url || '#');
-    titleLink.textContent = item.name || '';
-    title.appendChild(titleLink);
-    body.appendChild(title);
+  const hydrateCartItemNode = (item, drawer) => {
+    const frag = cloneTemplate('template[data-cz8-cart-item-template]', drawer);
+    if (!frag) {
+      return null;
+    }
 
-    const price = document.createElement('div');
-    price.className = 'h6 pb-1 mb-2';
-    price.textContent = item.line_total_formatted || item.price_formatted || '';
-    body.appendChild(price);
+    const itemUrl = safeUrl(item.url, '#');
+    frag.querySelectorAll('[data-cz8-item-link]').forEach((linkEl) => {
+      linkEl.setAttribute('href', itemUrl);
+    });
 
-    const actions = document.createElement('div');
-    actions.className = 'd-flex align-items-center justify-content-between';
+    const imgEl = frag.querySelector('[data-cz8-item-image]');
+    const placeholderEl = frag.querySelector('[data-cz8-item-placeholder]');
+    const imgSrc = safeUrl(item.image, '');
+    if (imgEl) {
+      if (imgSrc) {
+        imgEl.setAttribute('src', imgSrc);
+        imgEl.setAttribute('alt', item.name || '');
+        imgEl.classList.remove('d-none');
+      } else {
+        imgEl.removeAttribute('src');
+        imgEl.setAttribute('alt', '');
+        imgEl.classList.add('d-none');
+      }
+    }
+    if (placeholderEl) {
+      placeholderEl.classList.toggle('d-none', Boolean(imgSrc));
+    }
 
-    const countInput = document.createElement('div');
-    countInput.className = 'cz8-count-input rounded-2';
+    const nameEl = frag.querySelector('[data-cz8-item-name]');
+    if (nameEl) {
+      nameEl.textContent = item.name || '';
+    }
 
-    const decBtn = document.createElement('button');
-    decBtn.type = 'button';
-    decBtn.className = 'btn btn-icon btn-sm';
-    decBtn.setAttribute('aria-label', strings.decreaseQty);
-    decBtn.setAttribute('data-cz8-qty-dec', '1');
-    decBtn.setAttribute('data-uprid', item.uprid || '');
-    const minusIcon = document.createElement('i');
-    minusIcon.className = 'ci-minus';
-    decBtn.appendChild(minusIcon);
+    const modelEl = frag.querySelector('[data-cz8-item-model]');
+    if (modelEl) {
+      const modelVal = item.model || '';
+      modelEl.textContent = modelVal;
+      modelEl.classList.toggle('d-none', !modelVal);
+    }
 
-    const qtyInput = document.createElement('input');
-    qtyInput.type = 'number';
-    qtyInput.className = 'form-control form-control-sm';
-    qtyInput.value = String(item.qty || 1);
-    qtyInput.setAttribute('min', '1');
-    qtyInput.setAttribute('readonly', 'readonly');
-    qtyInput.setAttribute('data-cz8-qty-input', '1');
+    const priceEl = frag.querySelector('[data-cz8-item-price]');
+    if (priceEl) {
+      priceEl.textContent = item.line_total_formatted || item.price_formatted || '';
+    }
 
-    const incBtn = document.createElement('button');
-    incBtn.type = 'button';
-    incBtn.className = 'btn btn-icon btn-sm';
-    incBtn.setAttribute('aria-label', strings.increaseQty);
-    incBtn.setAttribute('data-cz8-qty-inc', '1');
-    incBtn.setAttribute('data-uprid', item.uprid || '');
-    const plusIcon = document.createElement('i');
-    plusIcon.className = 'ci-plus';
-    incBtn.appendChild(plusIcon);
+    const unitPriceEl = frag.querySelector('[data-cz8-item-unit-price]');
+    if (unitPriceEl) {
+      unitPriceEl.textContent = item.price_formatted || '';
+    }
 
-    countInput.append(decBtn, qtyInput, incBtn);
-    actions.appendChild(countInput);
+    const qtyInput = frag.querySelector('[data-cz8-qty-input]');
+    if (qtyInput) {
+      qtyInput.value = String(item.qty || 1);
+    }
 
-    const removeBtn = document.createElement('button');
-    removeBtn.type = 'button';
-    removeBtn.className = 'btn-close fs-sm';
-    removeBtn.setAttribute('aria-label', strings.remove);
-    removeBtn.setAttribute('data-cz8-cart-remove', '1');
-    removeBtn.setAttribute('data-uprid', item.uprid || '');
-    actions.appendChild(removeBtn);
+    const uprid = item.uprid || '';
+    frag.querySelectorAll('[data-cz8-qty-dec], [data-cz8-qty-inc], [data-cz8-cart-remove]').forEach((btn) => {
+      btn.setAttribute('data-uprid', uprid);
+    });
 
-    body.appendChild(actions);
-    row.appendChild(body);
-    return row;
+    return frag;
   };
 
   const renderCartState = (payload) => {
@@ -330,34 +319,32 @@
       return;
     }
 
+    const drawer = document.getElementById('shoppingCart');
     const items = Array.isArray(cart.items) ? cart.items : [];
     if (items.length === 0) {
-      const emptyBox = document.createElement('div');
-      emptyBox.className = 'text-center py-5';
-
-      const iconWrap = document.createElement('div');
-      iconWrap.className = 'mb-3 text-body-secondary';
-      const icon = document.createElement('i');
-      icon.className = 'ci-shopping-cart fs-1';
-      iconWrap.appendChild(icon);
-
-      const h6 = document.createElement('h6');
-      h6.className = 'mb-2';
-      h6.textContent = strings.emptyCart;
-
-      const p = document.createElement('p');
-      p.className = 'fs-sm text-body-secondary mb-0';
-      p.textContent = strings.emptyCartHint;
-
-      emptyBox.append(iconWrap, h6, p);
-      container.replaceChildren(emptyBox);
+      const emptyFrag = cloneTemplate('template[data-cz8-cart-empty-template]', drawer);
+      if (emptyFrag) {
+        const emptyTitleEl = emptyFrag.querySelector('[data-cz8-cart-empty-title]');
+        if (emptyTitleEl && strings.emptyCart) {
+          emptyTitleEl.textContent = strings.emptyCart;
+        }
+        const emptyHintEl = emptyFrag.querySelector('[data-cz8-cart-empty-hint]');
+        if (emptyHintEl && strings.emptyCartHint) {
+          emptyHintEl.textContent = strings.emptyCartHint;
+        }
+        container.replaceChildren(emptyFrag);
+      } else {
+        container.replaceChildren();
+      }
       if (footer) {
         footer.classList.add('d-none');
       }
       return;
     }
 
-    const nodes = items.map((item) => buildCartItemNode(item));
+    const nodes = items
+      .map((item) => hydrateCartItemNode(item, drawer))
+      .filter(Boolean);
     container.replaceChildren(...nodes);
     if (footer) {
       footer.classList.remove('d-none');
@@ -467,54 +454,82 @@
       let timer = null;
       const renderResults = (items, query) => {
         if (!items || items.length === 0) {
-          const empty = document.createElement('div');
-          empty.className = 'p-3 fs-sm text-body-secondary text-center';
-          empty.textContent = strings.searchNoResults;
-          dropdown.replaceChildren(empty);
+          const emptyFrag = cloneTemplate('template[data-cz8-search-empty-template]', wrapper);
+          if (emptyFrag) {
+            const textEl = emptyFrag.querySelector('[data-cz8-search-empty-text]');
+            if (textEl && strings.searchNoResults) {
+              textEl.textContent = strings.searchNoResults;
+            }
+            dropdown.replaceChildren(emptyFrag);
+          } else {
+            dropdown.replaceChildren();
+          }
           dropdown.removeAttribute('hidden');
           return;
         }
 
-        const nodes = items.map((item) => {
-          const a = document.createElement('a');
-          a.className = 'cz8-search-item';
-          a.setAttribute('href', item.url || '#');
+        const nodes = items
+          .map((item) => {
+            const frag = cloneTemplate('template[data-cz8-search-item-template]', wrapper);
+            if (!frag) {
+              return null;
+            }
 
-          if (item.image) {
-            const img = document.createElement('img');
-            img.setAttribute('src', item.image);
-            img.setAttribute('width', '44');
-            img.setAttribute('height', '44');
-            img.setAttribute('alt', item.name || '');
-            img.className = 'rounded object-fit-contain flex-shrink-0';
-            a.appendChild(img);
-          }
+            const linkEl = frag.querySelector('[data-cz8-search-link]');
+            if (linkEl) {
+              linkEl.setAttribute('href', safeUrl(item.url, '#'));
+            }
 
-          const info = document.createElement('div');
-          info.className = 'min-w-0 flex-grow-1';
+            const imgEl = frag.querySelector('[data-cz8-search-image]');
+            const imgSrc = safeUrl(item.image, '');
+            if (imgEl) {
+              if (imgSrc) {
+                imgEl.setAttribute('src', imgSrc);
+                imgEl.setAttribute('alt', item.name || '');
+                imgEl.classList.remove('d-none');
+              } else {
+                imgEl.removeAttribute('src');
+                imgEl.setAttribute('alt', '');
+                imgEl.classList.add('d-none');
+              }
+            }
 
-          const title = document.createElement('div');
-          title.className = 'fs-sm fw-medium text-truncate';
-          title.textContent = item.name || '';
+            const nameEl = frag.querySelector('[data-cz8-search-name]');
+            if (nameEl) {
+              nameEl.textContent = item.name || '';
+            }
 
-          const price = document.createElement('div');
-          price.className = 'fs-xs text-body-secondary';
-          price.textContent = item.price_text || '';
+            const modelEl = frag.querySelector('[data-cz8-search-model]');
+            if (modelEl) {
+              const modelVal = item.model || '';
+              modelEl.textContent = modelVal;
+              modelEl.classList.toggle('d-none', !modelVal);
+            }
 
-          info.append(title, price);
-          a.appendChild(info);
-          return a;
-        });
+            const priceEl = frag.querySelector('[data-cz8-search-price]');
+            if (priceEl) {
+              priceEl.textContent = item.price_text || '';
+            }
+
+            return frag;
+          })
+          .filter(Boolean);
 
         const form = input.closest('form');
         if (form && query) {
-          const action = form.getAttribute('action') || 'index.php?main_page=search_result';
-          const sep = action.includes('?') ? '&' : '?';
-          const allLink = document.createElement('a');
-          allLink.className = 'd-block text-center py-2 fs-xs fw-semibold text-primary text-decoration-none border-top';
-          allLink.setAttribute('href', `${action}${sep}keyword=${encodeURIComponent(query)}`);
-          allLink.textContent = strings.searchViewAll;
-          nodes.push(allLink);
+          const allFrag = cloneTemplate('template[data-cz8-search-all-template]', wrapper);
+          if (allFrag) {
+            const action = safeUrl(form.getAttribute('action') || 'index.php?main_page=search_result', 'index.php?main_page=search_result');
+            const sep = action.includes('?') ? '&' : '?';
+            const allLinkEl = allFrag.querySelector('[data-cz8-search-all-link]');
+            if (allLinkEl) {
+              allLinkEl.setAttribute('href', `${action}${sep}keyword=${encodeURIComponent(query)}`);
+              if (strings.searchViewAll) {
+                allLinkEl.textContent = strings.searchViewAll;
+              }
+            }
+            nodes.push(allFrag);
+          }
         }
 
         dropdown.replaceChildren(...nodes);

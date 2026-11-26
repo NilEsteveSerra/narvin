@@ -720,8 +720,13 @@ ob_start();
 require $tplDir . '/common/tpl_header.php';
 $headerOut = (string)ob_get_clean();
 $assert(
-    str_contains($headerOut, 'data-cz8-live-search') && str_contains($headerOut, 'data-bs-theme-value="dark"'),
-    'tpl_header.php renders Electronics header with live search and theme switcher'
+    str_contains($headerOut, 'data-cz8-live-search')
+    && str_contains($headerOut, 'data-bs-theme-value="dark"')
+    && str_contains($headerOut, 'data-cz8-search-item-template')
+    && str_contains($headerOut, 'data-cz8-search-empty-template')
+    && str_contains($headerOut, 'data-cz8-search-all-template')
+    && !str_contains($headerOut, 'src=""'),
+    'tpl_header.php renders Electronics header, theme switcher, and live search <template> hooks without src=""'
 );
 
 ob_start();
@@ -737,7 +742,18 @@ $assert(str_contains($pgOut, 'pagination-lg') && str_contains($pgOut, 'aria-curr
 ob_start();
 require $tplDir . '/partials/offcanvas_cart.php';
 $ocCartOut = (string)ob_get_clean();
-$assert(str_contains($ocCartOut, 'id="shoppingCart"') && str_contains($ocCartOut, 'data-cz8-cart-items'), 'offcanvas_cart.php renders mini-cart drawer');
+$assert(
+    str_contains($ocCartOut, 'id="shoppingCart"')
+    && str_contains($ocCartOut, 'data-cz8-cart-items')
+    && str_contains($ocCartOut, 'data-cz8-cart-item-template')
+    && str_contains($ocCartOut, 'data-cz8-cart-empty-template')
+    && str_contains($ocCartOut, 'data-cz8-item-name')
+    && str_contains($ocCartOut, 'data-cz8-item-price')
+    && str_contains($ocCartOut, 'data-cz8-item-image')
+    && str_contains($ocCartOut, 'data-cz8-item-placeholder')
+    && !str_contains($ocCartOut, 'src=""'),
+    'offcanvas_cart.php renders mini-cart drawer and <template> hooks without src=""'
+);
 
 // Render offcanvas_cart with a non-empty cart and confirm zero .count-input class
 $_SESSION['cart']->add_cart(7, 2);
@@ -748,11 +764,18 @@ $_SESSION['cart']->remove('7');
 $jsSource = (string)file_get_contents($tplDir . '/jscript/jscript_cartzilla8.js');
 $assert(
     str_contains($ocCartNonEmptyOut, 'cz8-count-input')
+    && str_contains($ocCartNonEmptyOut, 'data-cz8-item-name')
+    && str_contains($ocCartNonEmptyOut, 'data-cz8-item-price')
+    && !str_contains($ocCartNonEmptyOut, 'src=""')
     && !preg_match('/\bclass="[^"]*(?<![-\w])count-input(?![-\w])/', $ocCartNonEmptyOut)
     && !str_contains($jsSource, "'count-input")
     && !str_contains($jsSource, '"count-input')
-    && !str_contains($jsSource, '.count-input'),
-    'offcanvas_cart.php and jscript_cartzilla8.js use cz8-count-input and zero .count-input on AJAX steppers'
+    && !str_contains($jsSource, '.count-input')
+    && str_contains($jsSource, 'cloneNode(true)')
+    && str_contains($jsSource, '[data-cz8-cart-item-template]')
+    && str_contains($jsSource, '[data-cz8-search-item-template]')
+    && !str_contains($jsSource, 'document.createElement('),
+    'offcanvas_cart.php and jscript_cartzilla8.js hydrate PHP <template> markup with zero document.createElement() and zero .count-input'
 );
 
 ob_start();
