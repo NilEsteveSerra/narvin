@@ -101,10 +101,10 @@ if (!empty($tplSetting->SHOW_BANNERS_GROUP_SET3) && $banner = zen_banner_exists(
 <section class="container pb-5 mb-2 mb-sm-3 mb-lg-4 mb-xl-5">
     <div class="row">
         <aside class="col-lg-3">
-            <div class="offcanvas-lg offcanvas-start" id="filterSidebar">
+            <div class="offcanvas-lg offcanvas-start" id="shopFilters" tabindex="-1" aria-labelledby="shopFiltersLabel">
                 <div class="offcanvas-header py-3">
-                    <h5 class="offcanvas-title"><?= zen_output_string_protected(defined('TEXT_CZ8_FILTERS') ? TEXT_CZ8_FILTERS : 'Filters') ?></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#filterSidebar" aria-label="<?= zen_output_string_protected(defined('TEXT_CZ8_CLOSE') ? TEXT_CZ8_CLOSE : 'Close') ?>"></button>
+                    <h5 class="offcanvas-title" id="shopFiltersLabel"><?= zen_output_string_protected(defined('TEXT_CZ8_FILTERS') ? TEXT_CZ8_FILTERS : 'Filters') ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#shopFilters" aria-label="<?= zen_output_string_protected(defined('TEXT_CZ8_CLOSE') ? TEXT_CZ8_CLOSE : 'Close') ?>"></button>
                 </div>
                 <div class="offcanvas-body flex-column pt-2 py-lg-0">
                     <?php require DIR_WS_MODULES . zen_get_module_directory('column_left.php'); ?>

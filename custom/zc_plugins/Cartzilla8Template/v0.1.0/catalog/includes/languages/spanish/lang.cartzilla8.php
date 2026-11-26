@@ -63,6 +63,11 @@ $define = [
     'TEXT_CZ8_PAGINATION_LABEL' => 'Paginación',
     'TEXT_CZ8_BREADCRUMB_LABEL' => 'Ruta de navegación',
     'TEXT_CZ8_SALE_BADGE' => 'Oferta',
+    'TEXT_CZ8_HERO_FALLBACK_SUBTITLE' => 'Descubre productos seleccionados, envío rápido y grandes ofertas.',
+    'TEXT_CZ8_SHOP_NOW' => 'Comprar ahora',
+    'TEXT_CZ8_NEW_SEARCH' => 'Nueva búsqueda',
+    'TEXT_CZ8_GO' => 'Ir',
+    'TEXT_CZ8_TOGGLE_SUBCATEGORIES' => 'Mostrar subcategorías',
 ];
 
 return $define;

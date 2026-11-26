@@ -43,6 +43,13 @@ class zcObserverCartzilla8Template extends base
         'small_delete',
     ];
 
+    /** @var array<string, array<int, array<string, mixed>>> */
+    private static array $centerboxProducts = [
+        'featured' => [],
+        'new' => [],
+        'specials' => [],
+    ];
+
     public function __construct()
     {
         $this->attach($this, [
@@ -50,7 +57,25 @@ class zcObserverCartzilla8Template extends base
             'NOTIFY_ZEN_CSS_BUTTON_BUTTON',
             'NOTIFY_HTML_HEAD_END',
             'NOTIFY_NARVIN_PB_REGISTER_WIDGETS',
+            'NOTIFY_MODULES_FEATURED_PRODUCTS_B4_LIST_BOX',
+            'NOTIFY_MODULES_NEW_PRODUCTS_B4_LIST_BOX',
+            'NOTIFY_MODULES_SPECIALS_INDEX_B4_LIST_BOX',
         ]);
+    }
+
+    public static function resetCenterboxProducts(string $bucket): void
+    {
+        self::$centerboxProducts[$bucket] = [];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function consumeCenterboxProducts(string $bucket): array
+    {
+        $items = self::$centerboxProducts[$bucket] ?? [];
+        self::$centerboxProducts[$bucket] = [];
+        return $items;
     }
 
     public function notify_zen_css_button_submit(&$class, string $eventID, mixed $params, mixed &$cssButton): void
@@ -113,15 +138,65 @@ class zcObserverCartzilla8Template extends base
         }
     }
 
-    public function update(&$class, string $eventID, mixed $param1 = [], mixed &$param2 = null): void
+    public function notify_modules_featured_products_b4_list_box(&$class, string $eventID, mixed $params = [], mixed &$data = null, mixed &$priceHtml = null): void
+    {
+        $this->collectCenterboxProduct('featured', $data, (string)$priceHtml);
+    }
+
+    public function notify_modules_new_products_b4_list_box(&$class, string $eventID, mixed $params = [], mixed &$data = null, mixed &$priceHtml = null): void
+    {
+        $this->collectCenterboxProduct('new', $data, (string)$priceHtml);
+    }
+
+    public function notify_modules_specials_index_b4_list_box(&$class, string $eventID, mixed $params = [], mixed &$data = null, mixed &$priceHtml = null): void
+    {
+        $badge = defined('TEXT_CZ8_SALE_BADGE') ? TEXT_CZ8_SALE_BADGE : 'Sale';
+        $this->collectCenterboxProduct('specials', $data, (string)$priceHtml, $badge);
+    }
+
+    public function update(&$class, string $eventID, mixed $param1 = [], mixed &$param2 = null, mixed &$param3 = null): void
     {
         match ($eventID) {
             'NOTIFY_ZEN_CSS_BUTTON_SUBMIT' => $this->notify_zen_css_button_submit($class, $eventID, $param1, $param2),
             'NOTIFY_ZEN_CSS_BUTTON_BUTTON' => $this->notify_zen_css_button_button($class, $eventID, $param1, $param2),
             'NOTIFY_HTML_HEAD_END' => $this->notify_html_head_end($class, $eventID, $param1),
             'NOTIFY_NARVIN_PB_REGISTER_WIDGETS' => $this->notify_narvin_pb_register_widgets($class, $eventID, $param1, $param2),
+            'NOTIFY_MODULES_FEATURED_PRODUCTS_B4_LIST_BOX' => $this->notify_modules_featured_products_b4_list_box($class, $eventID, $param1, $param2, $param3),
+            'NOTIFY_MODULES_NEW_PRODUCTS_B4_LIST_BOX' => $this->notify_modules_new_products_b4_list_box($class, $eventID, $param1, $param2, $param3),
+            'NOTIFY_MODULES_SPECIALS_INDEX_B4_LIST_BOX' => $this->notify_modules_specials_index_b4_list_box($class, $eventID, $param1, $param2, $param3),
             default => null,
         };
+    }
+
+    private function collectCenterboxProduct(string $bucket, mixed $data, string $priceHtml, string $badge = ''): void
+    {
+        if (!$this->isCartzilla8Active() || !is_array($data)) {
+            return;
+        }
+        $pid = (int)($data['products_id'] ?? 0);
+        if ($pid <= 0) {
+            return;
+        }
+        $cPathParam = !empty($data['master_categories_id']) && function_exists('zen_get_generated_category_path_rev')
+            ? 'cPath=' . zen_get_generated_category_path_rev($data['master_categories_id']) . '&products_id=' . $pid
+            : 'products_id=' . $pid;
+        $infoPage = function_exists('zen_get_info_page') ? zen_get_info_page($pid) : 'product_info';
+        $url = function_exists('zen_href_link')
+            ? zen_href_link($infoPage, $cPathParam)
+            : ('index.php?main_page=product_info&products_id=' . $pid);
+        $name = (string)($data['products_name'] ?? (function_exists('zen_get_products_name') ? zen_get_products_name($pid) : ''));
+        $rawImage = trim((string)($data['products_image'] ?? ''));
+        $image = $rawImage !== '' ? ((defined('DIR_WS_IMAGES') ? DIR_WS_IMAGES : 'images/') . ltrim($rawImage, '/')) : '';
+
+        self::$centerboxProducts[$bucket][] = [
+            'id' => $pid,
+            'name' => $name,
+            'image' => $image,
+            'url' => $url,
+            'price_html' => $priceHtml,
+            'badge' => $badge,
+            'has_attributes' => function_exists('zen_has_product_attributes') ? zen_has_product_attributes($pid, false) : false,
+        ];
     }
 
     /**

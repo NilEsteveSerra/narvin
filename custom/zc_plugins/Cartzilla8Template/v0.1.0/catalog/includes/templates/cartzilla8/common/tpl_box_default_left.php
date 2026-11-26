@@ -5,11 +5,12 @@ declare(strict_types=1);
  * Cartzilla 8 Common Template - tpl_box_default_left.php
  */
 
-$boxHeading = $title;
+$safeTitle = zen_output_string_protected((string)($title ?? ''));
+$boxHeading = $safeTitle;
 if (!empty($title_link)) {
-    $boxHeading = '<a class="text-body-emphasis text-decoration-none" href="' . zen_href_link($title_link) . '">' . $title . (defined('BOX_HEADING_LINKS') ? BOX_HEADING_LINKS : '') . '</a>';
+    $boxHeading = '<a class="text-body-emphasis text-decoration-none d-flex align-items-center justify-content-between" href="' . zen_output_string_protected(zen_href_link($title_link)) . '"><span>' . $safeTitle . '</span>' . (defined('BOX_HEADING_LINKS') ? '<span class="fs-xs fw-normal text-primary">' . BOX_HEADING_LINKS . '</span>' : '') . '</a>';
 }
-$domBoxId = str_replace('_', '-', (string)$box_id);
+$domBoxId = str_replace('_', '-', (string)($box_id ?? 'sidebox'));
 ?>
 <div class="w-100 border rounded p-3 p-xl-4 mb-3 mb-xl-4 cz8-filter-box leftBoxContainer" id="<?= zen_output_string_protected($domBoxId) ?>">
     <h3 class="h6 mb-3 leftBoxHeading" id="<?= zen_output_string_protected($domBoxId . 'Heading') ?>"><?= $boxHeading ?></h3>

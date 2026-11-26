@@ -29,5 +29,6 @@ if (!isset($flag_disable_right)) {
 if (isset($pageLoader) && is_object($pageLoader)) {
     $body_code = $pageLoader->getBodyCode();
 }
+$body_code = $body_code ?? '';
 
-$zco_notifier->notify('NOTIFY_MAIN_TEMPLATE_VARS_END', $template_dir, $body_code ?? '');
+$zco_notifier->notify('NOTIFY_MAIN_TEMPLATE_VARS_END', $template_dir, $body_code);

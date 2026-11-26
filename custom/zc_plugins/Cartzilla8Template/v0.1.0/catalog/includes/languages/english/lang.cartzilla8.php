@@ -63,6 +63,11 @@ $define = [
     'TEXT_CZ8_PAGINATION_LABEL' => 'Pagination',
     'TEXT_CZ8_BREADCRUMB_LABEL' => 'Breadcrumb',
     'TEXT_CZ8_SALE_BADGE' => 'Sale',
+    'TEXT_CZ8_HERO_FALLBACK_SUBTITLE' => 'Discover curated products, fast delivery, and everyday great deals.',
+    'TEXT_CZ8_SHOP_NOW' => 'Shop now',
+    'TEXT_CZ8_NEW_SEARCH' => 'New search',
+    'TEXT_CZ8_GO' => 'Go',
+    'TEXT_CZ8_TOGGLE_SUBCATEGORIES' => 'Toggle subcategories',
 ];
 
 return $define;
