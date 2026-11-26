@@ -40,12 +40,13 @@
   // 1. Dark Mode Switcher (2-state / 3-state + cross-tab sync)
   // ---------------------------------------------------------------------------
   const initThemeSwitcher = () => {
-    const defaultMode = config.colorMode || 'auto';
+    const normalizeMode = (val) => (val === 'light' || val === 'dark' || val === 'auto' ? val : null);
+    const defaultMode = normalizeMode(config.colorMode) || 'auto';
     const mediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
     const getStoredMode = () => {
       try {
-        return window.localStorage.getItem('theme');
+        return normalizeMode(window.localStorage.getItem('theme'));
       } catch {
         return null;
       }
@@ -53,7 +54,10 @@
 
     const setStoredMode = (mode) => {
       try {
-        window.localStorage.setItem('theme', mode);
+        const clean = normalizeMode(mode);
+        if (clean) {
+          window.localStorage.setItem('theme', clean);
+        }
       } catch {
         // Storage unavailable in private mode
       }
@@ -70,18 +74,20 @@
     };
 
     const applyTheme = (mode) => {
-      const resolved = resolveTheme(mode);
+      const normalized = normalizeMode(mode) || defaultMode;
+      const resolved = resolveTheme(normalized);
       document.documentElement.setAttribute('data-bs-theme', resolved);
       const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
       if (colorSchemeMeta) {
-        colorSchemeMeta.setAttribute('content', mode === 'auto' ? 'light dark' : resolved);
+        colorSchemeMeta.setAttribute('content', normalized === 'auto' ? 'light dark' : resolved);
       }
     };
 
     const updateSwitcherUI = (mode, focus = false) => {
+      const normalized = normalizeMode(mode) || defaultMode;
       const switcherBtn = document.querySelector('.theme-switcher');
       const activeIcon = document.querySelector('.theme-icon-active i');
-      const targetBtn = document.querySelector(`[data-bs-theme-value="${mode}"]`);
+      const targetBtn = document.querySelector(`[data-bs-theme-value="${normalized}"]`);
 
       if (!switcherBtn || !targetBtn) {
         return;
@@ -100,7 +106,7 @@
         activeIcon.className = iconEl.className;
       }
 
-      switcherBtn.setAttribute('aria-label', `Toggle theme (${mode})`);
+      switcherBtn.setAttribute('aria-label', `Toggle theme (${normalized})`);
       if (focus) {
         switcherBtn.focus();
       }
@@ -112,7 +118,7 @@
 
     document.querySelectorAll('[data-bs-theme-value]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const mode = btn.getAttribute('data-bs-theme-value') || 'auto';
+        const mode = normalizeMode(btn.getAttribute('data-bs-theme-value')) || 'auto';
         setStoredMode(mode);
         applyTheme(mode);
         updateSwitcherUI(mode, true);
@@ -135,7 +141,7 @@
       if (event.key !== 'theme') {
         return;
       }
-      const nextMode = event.newValue || defaultMode;
+      const nextMode = normalizeMode(event.newValue) || defaultMode;
       applyTheme(nextMode);
       updateSwitcherUI(nextMode);
     });
@@ -241,7 +247,7 @@
     actions.className = 'd-flex align-items-center justify-content-between';
 
     const countInput = document.createElement('div');
-    countInput.className = 'count-input rounded-2';
+    countInput.className = 'cz8-count-input rounded-2';
 
     const decBtn = document.createElement('button');
     decBtn.type = 'button';
@@ -407,7 +413,7 @@
       if (decBtn) {
         const uprid = decBtn.getAttribute('data-uprid');
         if (uprid) {
-          const wrapper = decBtn.closest('.count-input');
+          const wrapper = decBtn.closest('.cz8-count-input');
           const input = wrapper ? wrapper.querySelector('[data-cz8-qty-input]') : null;
           const nextQty = Math.max(0, (input ? parseInt(input.value, 10) : 1) - 1);
           const data = await postAjax('cartUpdate', { uprid, qty: nextQty });
@@ -422,7 +428,7 @@
       if (incBtn) {
         const uprid = incBtn.getAttribute('data-uprid');
         if (uprid) {
-          const wrapper = incBtn.closest('.count-input');
+          const wrapper = incBtn.closest('.cz8-count-input');
           const input = wrapper ? wrapper.querySelector('[data-cz8-qty-input]') : null;
           const nextQty = Math.max(1, (input ? parseInt(input.value, 10) : 1) + 1);
           const data = await postAjax('cartUpdate', { uprid, qty: nextQty });
@@ -443,25 +449,6 @@
           }
         }
       }
-    });
-
-    // Generic non-AJAX .count-input steppers (e.g. product detail page)
-    document.addEventListener('click', (event) => {
-      const btn = event.target.closest('.count-input [data-increment], .count-input [data-decrement]');
-      if (!btn) {
-        return;
-      }
-      const box = btn.closest('.count-input');
-      const input = box ? box.querySelector('input[type="number"]') : null;
-      if (!input) {
-        return;
-      }
-      const min = parseInt(input.getAttribute('min') || '1', 10);
-      const max = parseInt(input.getAttribute('max') || '999', 10);
-      const val = parseInt(input.value || String(min), 10);
-      const delta = btn.hasAttribute('data-increment') ? 1 : -1;
-      input.value = String(Math.min(max, Math.max(min, val + delta)));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
     });
   };
 
@@ -521,9 +508,11 @@
 
         const form = input.closest('form');
         if (form && query) {
+          const action = form.getAttribute('action') || 'index.php?main_page=search_result';
+          const sep = action.includes('?') ? '&' : '?';
           const allLink = document.createElement('a');
           allLink.className = 'd-block text-center py-2 fs-xs fw-semibold text-primary text-decoration-none border-top';
-          allLink.setAttribute('href', `${form.getAttribute('action') || 'index.php?main_page=search_result'}&keyword=${encodeURIComponent(query)}`);
+          allLink.setAttribute('href', `${action}${sep}keyword=${encodeURIComponent(query)}`);
           allLink.textContent = strings.searchViewAll;
           nodes.push(allLink);
         }

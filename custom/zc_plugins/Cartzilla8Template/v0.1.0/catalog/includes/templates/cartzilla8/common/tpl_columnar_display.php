@@ -15,10 +15,29 @@ $zco_notifier->notify('NOTIFY_TPL_COLUMNAR_DISPLAY_START', $current_page_base, $
     <div class="cz8-columnar-grid">
         <?php
         if (is_array($list_box_contents)) {
+            $defaultRowClasses = 'row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4';
             foreach ($list_box_contents as $row => $cols) {
-                $r_params = 'class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4"';
-                if (isset($list_box_contents[$row]['params'])) {
-                    $r_params = (string)$list_box_contents[$row]['params'];
+                $r_params = 'class="' . $defaultRowClasses . '"';
+                if (!empty($list_box_contents[$row]['params'])) {
+                    $customParams = trim((string)$list_box_contents[$row]['params']);
+                    if (preg_match('/\bclass\s*=\s*"([^"]*)"/i', $customParams, $m)) {
+                        $existing = trim($m[1]);
+                        $tokens = preg_split('/\s+/', $existing) ?: [];
+                        $merged = [];
+                        if (!in_array('row', $tokens, true)) {
+                            $merged[] = 'row';
+                        }
+                        if (!preg_match('/\brow-cols-/', $existing)) {
+                            $merged[] = 'row-cols-2 row-cols-md-3 row-cols-lg-4';
+                        }
+                        if (!preg_match('/\bg-\d/', $existing)) {
+                            $merged[] = 'g-4';
+                        }
+                        $mergedStr = trim(implode(' ', $merged) . ' ' . $existing);
+                        $r_params = (string)preg_replace('/\bclass\s*=\s*"[^"]*"/i', 'class="' . $mergedStr . '"', $customParams, 1);
+                    } else {
+                        $r_params = 'class="' . $defaultRowClasses . '" ' . $customParams;
+                    }
                 }
         ?>
         <div <?= $r_params ?>>

@@ -177,6 +177,44 @@ form textarea:not(.form-control) {
   margin-bottom: 0;
 }
 
+/* AJAX offcanvas cart stepper (avoids theme.min.js static .count-input assumption) */
+.cz8-count-input {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--cz-body-bg, #ffffff);
+  border: var(--cz-border-width, 1px) solid var(--cz-border-color, #cad0d9);
+  border-radius: var(--cz-border-radius, 0.5rem);
+  overflow: hidden;
+}
+
+[data-bs-theme="dark"] .cz8-count-input {
+  background-color: transparent;
+  border-color: #4e5562;
+}
+
+.cz8-count-input .form-control {
+  width: 2.25rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  font-weight: 500;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.cz8-count-input .form-control::-webkit-inner-spin-button,
+.cz8-count-input .form-control::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cz8-count-input .btn {
+  border: 0;
+  border-radius: 0;
+}
+
 /* Button row spacing */
 .buttonRow {
   display: flex;

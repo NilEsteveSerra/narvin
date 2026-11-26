@@ -66,8 +66,29 @@ if (!class_exists('base')) {
     }
 }
 
+define('TEXT_PREFIX', 'txt_');
+define('PRODUCTS_OPTIONS_VALUES_TEXT_ID', 0);
+
 // Mock Zen Cart helper functions for isolated CLI execution
-$GLOBALS['__mock_products_with_attrs'] = [42 => true, 7 => false];
+$GLOBALS['__mock_products_with_attrs'] = [42 => true, 7 => false, 99 => false];
+$GLOBALS['__mock_allow_add_to_cart'] = [42 => 'Y', 7 => 'Y', 99 => 'N'];
+
+if (!function_exists('zen_get_products_allow_add_to_cart')) {
+    function zen_get_products_allow_add_to_cart(mixed $product_id): string
+    {
+        return $GLOBALS['__mock_allow_add_to_cart'][(int)$product_id] ?? 'Y';
+    }
+}
+if (!function_exists('zen_get_uprid')) {
+    function zen_get_uprid(mixed $prid, mixed $params): string
+    {
+        $base = (string)(int)$prid;
+        if (!is_array($params) || $params === []) {
+            return $base;
+        }
+        return $base . ':' . md5(serialize($params));
+    }
+}
 
 if (!function_exists('zen_has_product_attributes')) {
     function zen_has_product_attributes(mixed $product_id, bool|string $not_readonly = true): bool
@@ -195,6 +216,18 @@ class MockDb
                 'manufacturers_name' => 'TechBrand',
             ]]);
         }
+        if (preg_match('/\bproducts_id\s*=\s*99\b/', $sql)) {
+            return new MockQueryResult([[
+                'products_id' => 99,
+                'products_name' => 'Catalog Only Item',
+                'products_model' => 'CAT-99',
+                'products_image' => 'cat.jpg',
+                'products_price' => '199.00',
+                'products_quantity' => 3,
+                'products_description' => 'Call for price.',
+                'manufacturers_name' => 'TechBrand',
+            ]]);
+        }
         return new MockQueryResult([]);
     }
 }
@@ -207,10 +240,13 @@ class MockCart
 
     public function add_cart(int|string $pid, float|int|string $qty = 1, array $attributes = [], bool $notify = true): void
     {
-        $uprid = (string)$pid;
-        $current = (int)($this->contents[$uprid]['qty'] ?? 0);
-        $this->contents[$uprid] = ['qty' => $current + (int)$qty, 'attributes' => $attributes];
-        $this->subtotal += 49.0 * (int)$qty;
+        $uprid = zen_get_uprid($pid, $attributes);
+        if ($this->in_cart($uprid)) {
+            // Mirror real shopping_cart.php:295-296 (update_quantity replaces qty!)
+            $this->update_quantity($uprid, $qty, $attributes);
+            return;
+        }
+        $this->update_quantity($uprid, $qty, $attributes);
     }
 
     public function update_quantity(mixed $uprid, float|int|string $quantity = 0, array $attributes = []): ?bool
@@ -218,15 +254,49 @@ class MockCart
         $key = (string)$uprid;
         if ((int)$quantity <= 0) {
             unset($this->contents[$key]);
+            $this->recalcSubtotal();
             return true;
         }
-        $this->contents[$key] = ['qty' => (int)$quantity, 'attributes' => $attributes];
+        // Mirror real shopping_cart.php:444-488 (wipes and rebuilds attributes & attributes_values)
+        $this->contents[$key] = ['qty' => (int)$quantity];
+        foreach ($attributes as $option => $value) {
+            if (is_string($option) && str_starts_with($option, TEXT_PREFIX)) {
+                $optNum = (int)substr($option, strlen(TEXT_PREFIX));
+                $this->contents[$key]['attributes_values'][$optNum] = (string)$value;
+                $this->contents[$key]['attributes'][$optNum] = PRODUCTS_OPTIONS_VALUES_TEXT_ID;
+                continue;
+            }
+            $optInt = (int)$option;
+            if (is_array($value)) {
+                foreach ($value as $val) {
+                    $vInt = (int)$val;
+                    $this->contents[$key]['attributes'][$optInt . '_chk' . $vInt] = $vInt;
+                }
+            } else {
+                $this->contents[$key]['attributes'][$optInt] = (int)$value;
+            }
+        }
+        $this->recalcSubtotal();
         return true;
+    }
+
+    public function get_quantity(int|string $uprid): int
+    {
+        return (int)($this->contents[(string)$uprid]['qty'] ?? 0);
     }
 
     public function remove(int|string $uprid): void
     {
         unset($this->contents[(string)$uprid]);
+        $this->recalcSubtotal();
+    }
+
+    private function recalcSubtotal(): void
+    {
+        $this->subtotal = 0.0;
+        foreach ($this->contents as $item) {
+            $this->subtotal += 49.0 * (int)$item['qty'];
+        }
     }
 
     public function in_cart(mixed $uprid): bool
@@ -359,7 +429,7 @@ $assert(
     'cartAdd on product with attributes returns requires_attributes=true + redirect_url without adding to cart'
 );
 
-// 2b. Simple product without attributes adds cleanly
+// 2b. Simple product without attributes adds cleanly and is additive on repeated adds
 $_POST = ['products_id' => 7, 'cart_quantity' => 2, 'securityToken' => 'valid_csrf_token_abc123'];
 $resSimple = $ajax->cartAdd();
 $assert(
@@ -369,10 +439,57 @@ $assert(
     'cartAdd on simple product adds to cart and returns cart + shipping_progress'
 );
 
+$_POST = ['products_id' => 7, 'cart_quantity' => 3, 'securityToken' => 'valid_csrf_token_abc123'];
+$resAdditive = $ajax->cartAdd();
+$assert(
+    $resAdditive['ok'] === true && ($resAdditive['cart']['count'] ?? 0) === 5,
+    'cartAdd increments existing cart item quantity additively (2 + 3 = 5) instead of resetting'
+);
+
+// 2b-ii. zen_get_products_allow_add_to_cart !== 'Y' is rejected
+$_POST = ['products_id' => 99, 'cart_quantity' => 1, 'securityToken' => 'valid_csrf_token_abc123'];
+http_response_code(200);
+$resDisallowed = $ajax->cartAdd();
+$assert(
+    $resDisallowed['ok'] === false && http_response_code() === 400,
+    'cartAdd rejects product when zen_get_products_allow_add_to_cart() !== Y'
+);
+
 // 2c. cartUpdate & cartRemove with valid CSRF token
 $_POST = ['uprid' => '7', 'qty' => 3, 'securityToken' => 'valid_csrf_token_abc123'];
 $resUpdate = $ajax->cartUpdate();
 $assert($resUpdate['ok'] === true && ($resUpdate['cart']['count'] ?? 0) === 3, 'cartUpdate updates item quantity with valid CSRF token');
+
+// 2d. cartUpdate preserves text attributes (TEXT_PREFIX) and checkbox (_chk) attributes
+$_POST = [
+    'products_id' => 42,
+    'cart_quantity' => 1,
+    'id' => [1 => 10, 'txt_5' => 'Engraved Text', 3 => [12, 14]],
+    'securityToken' => 'valid_csrf_token_abc123',
+];
+$resAttrAdd = $ajax->cartAdd();
+$attrUprid = '';
+foreach (array_keys($_SESSION['cart']->contents) as $k) {
+    if (str_starts_with((string)$k, '42:')) {
+        $attrUprid = (string)$k;
+        break;
+    }
+}
+$assert($resAttrAdd['ok'] === true && $attrUprid !== '', 'cartAdd with submitted text + checkbox attributes adds item');
+
+$_POST = ['uprid' => $attrUprid, 'qty' => 2, 'securityToken' => 'valid_csrf_token_abc123'];
+$resAttrUpdate = $ajax->cartUpdate();
+$updatedItem = $_SESSION['cart']->contents[$attrUprid] ?? [];
+$assert(
+    $resAttrUpdate['ok'] === true
+    && ($updatedItem['qty'] ?? 0) === 2
+    && ($updatedItem['attributes_values'][5] ?? '') === 'Engraved Text'
+    && ($updatedItem['attributes']['3_chk12'] ?? 0) === 12
+    && ($updatedItem['attributes']['3_chk14'] ?? 0) === 14
+    && ($updatedItem['attributes'][1] ?? 0) === 10,
+    'cartUpdate preserves TEXT_PREFIX attributes_values and _chk checkbox attribute keys'
+);
+$_SESSION['cart']->remove($attrUprid);
 
 $_POST = ['uprid' => '7', 'securityToken' => 'valid_csrf_token_abc123'];
 $resRemove = $ajax->cartRemove();
@@ -605,6 +722,22 @@ require $tplDir . '/partials/offcanvas_cart.php';
 $ocCartOut = (string)ob_get_clean();
 $assert(str_contains($ocCartOut, 'id="shoppingCart"') && str_contains($ocCartOut, 'data-cz8-cart-items'), 'offcanvas_cart.php renders mini-cart drawer');
 
+// Render offcanvas_cart with a non-empty cart and confirm zero .count-input class
+$_SESSION['cart']->add_cart(7, 2);
+ob_start();
+require $tplDir . '/partials/offcanvas_cart.php';
+$ocCartNonEmptyOut = (string)ob_get_clean();
+$_SESSION['cart']->remove('7');
+$jsSource = (string)file_get_contents($tplDir . '/jscript/jscript_cartzilla8.js');
+$assert(
+    str_contains($ocCartNonEmptyOut, 'cz8-count-input')
+    && !preg_match('/\bclass="[^"]*(?<![-\w])count-input(?![-\w])/', $ocCartNonEmptyOut)
+    && !str_contains($jsSource, "'count-input")
+    && !str_contains($jsSource, '"count-input')
+    && !str_contains($jsSource, '.count-input'),
+    'offcanvas_cart.php and jscript_cartzilla8.js use cz8-count-input and zero .count-input on AJAX steppers'
+);
+
 ob_start();
 require $tplDir . '/partials/offcanvas_categories.php';
 $ocCatOut = (string)ob_get_clean();
@@ -615,13 +748,23 @@ require $tplDir . '/partials/quick_view_modal.php';
 $qvOut = (string)ob_get_clean();
 $assert(str_contains($qvOut, 'id="cz8QuickViewModal"') && str_contains($qvOut, 'data-cz8-qv-add-btn'), 'quick_view_modal.php renders quick view modal');
 
-$list_box_contents = [[['text' => 'Cell A'], ['text' => 'Cell B']]];
+$list_box_contents = [
+    'row0' => [
+        'params' => 'class="customRow"',
+        ['text' => 'Cell A'],
+        ['text' => 'Cell B'],
+    ],
+];
 $title = 'Test Grid';
 ob_start();
 require $tplDir . '/common/tpl_columnar_display.php';
 $colOut = (string)ob_get_clean();
-$assert(str_contains($colOut, 'row-cols-2') && str_contains($colOut, 'Cell A'), 'tpl_columnar_display.php renders Bootstrap grid');
+$assert(
+    str_contains($colOut, 'row-cols-2') && str_contains($colOut, 'customRow') && str_contains($colOut, 'Cell A'),
+    'tpl_columnar_display.php merges custom row classes with Bootstrap grid classes'
+);
 
+$list_box_contents = [[['text' => 'Cell A'], ['text' => 'Cell B']]];
 ob_start();
 require $tplDir . '/common/tpl_tabular_display.php';
 $tabOut = (string)ob_get_clean();

@@ -82,7 +82,7 @@ $cz8ImgPrefix = $cz8WebCatalog . (defined('DIR_WS_IMAGES') ? ltrim((string)DIR_W
                     </h5>
                     <div class="h6 pb-1 mb-2"><?= zen_output_string_protected($cz8FormatMoney($lineTotal)) ?></div>
                     <div class="d-flex align-items-center justify-content-between">
-                        <div class="count-input rounded-2">
+                        <div class="cz8-count-input rounded-2">
                             <button type="button" class="btn btn-icon btn-sm" data-cz8-qty-dec="1" data-uprid="<?= zen_output_string_protected($uprid) ?>" aria-label="<?= zen_output_string_protected(defined('TEXT_CZ8_DECREASE_QTY') ? TEXT_CZ8_DECREASE_QTY : 'Decrease quantity') ?>">
                                 <i class="ci-minus"></i>
                             </button>

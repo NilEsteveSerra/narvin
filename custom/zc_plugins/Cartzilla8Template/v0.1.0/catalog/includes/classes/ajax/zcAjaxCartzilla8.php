@@ -63,6 +63,10 @@ class zcAjaxCartzilla8 extends base
             return $this->fail('Product not found.', 404);
         }
 
+        if (function_exists('zen_get_products_allow_add_to_cart') && zen_get_products_allow_add_to_cart($pid) !== 'Y') {
+            return $this->fail('Product cannot be added to cart.', 400);
+        }
+
         $rawAttrs = isset($_POST['id']) && is_array($_POST['id']) ? $_POST['id'] : [];
         if ($rawAttrs === [] && function_exists('zen_has_product_attributes') && zen_has_product_attributes($pid)) {
             $infoPage = function_exists('zen_get_info_page') ? zen_get_info_page($pid) : 'product_info';
@@ -88,7 +92,13 @@ class zcAjaxCartzilla8 extends base
         }
 
         $sanitizedAttrs = $this->sanitizeAttributes($rawAttrs);
-        $_SESSION['cart']->add_cart($pid, $qty, $sanitizedAttrs, false);
+        $uprid = function_exists('zen_get_uprid') ? (string)zen_get_uprid($pid, $sanitizedAttrs) : (string)$pid;
+        $existingQty = method_exists($_SESSION['cart'], 'get_quantity')
+            ? (int)$_SESSION['cart']->get_quantity($uprid)
+            : (int)($_SESSION['cart']->contents[$uprid]['qty'] ?? 0);
+        $newQty = min(999, $existingQty + $qty);
+
+        $_SESSION['cart']->add_cart($pid, $newQty, $sanitizedAttrs, false);
 
         return array_merge(['ok' => true], $this->buildCartPayload());
     }
@@ -124,8 +134,8 @@ class zcAjaxCartzilla8 extends base
         if ($qty <= 0) {
             $_SESSION['cart']->remove($uprid);
         } else {
-            $existingAttrs = $_SESSION['cart']->contents[$uprid]['attributes'] ?? [];
-            $_SESSION['cart']->update_quantity($uprid, $qty, is_array($existingAttrs) ? $existingAttrs : []);
+            $rebuiltAttrs = $this->rebuildCartAttributesForUpdate($uprid);
+            $_SESSION['cart']->update_quantity($uprid, $qty, $rebuiltAttrs);
         }
 
         return array_merge(['ok' => true], $this->buildCartPayload());
@@ -361,12 +371,21 @@ class zcAjaxCartzilla8 extends base
 
     /**
      * @param array<mixed, mixed> $rawAttrs
-     * @return array<int, int|string>
+     * @return array<int|string, int|string|array<int, int>>
      */
     private function sanitizeAttributes(array $rawAttrs): array
     {
+        $textPrefix = defined('TEXT_PREFIX') ? (string)TEXT_PREFIX : 'txt_';
         $clean = [];
         foreach ($rawAttrs as $optionId => $value) {
+            $optStr = (string)$optionId;
+            if ($textPrefix !== '' && str_starts_with($optStr, $textPrefix)) {
+                $suffix = substr($optStr, strlen($textPrefix));
+                if (ctype_digit($suffix) && (int)$suffix > 0) {
+                    $clean[$textPrefix . (int)$suffix] = mb_substr(trim((string)$value), 0, 255);
+                }
+                continue;
+            }
             $optKey = (int)$optionId;
             if ($optKey <= 0) {
                 continue;
@@ -380,6 +399,52 @@ class zcAjaxCartzilla8 extends base
             }
         }
         return $clean;
+    }
+
+    /**
+     * Reconstruct the attribute payload expected by shoppingCart::update_quantity()
+     * so text attributes (TEXT_PREFIX) and checkbox groups ({option}_chk{val}) are preserved.
+     *
+     * @return array<int|string, int|string|array<int, int>>
+     */
+    private function rebuildCartAttributesForUpdate(string $uprid): array
+    {
+        $item = $_SESSION['cart']->contents[$uprid] ?? [];
+        if (!is_array($item)) {
+            return [];
+        }
+
+        $storedAttrs = is_array($item['attributes'] ?? null) ? $item['attributes'] : [];
+        $storedTexts = is_array($item['attributes_values'] ?? null) ? $item['attributes_values'] : [];
+        $textPrefix = defined('TEXT_PREFIX') ? (string)TEXT_PREFIX : 'txt_';
+
+        $rebuilt = [];
+        $checkboxGroups = [];
+
+        foreach ($storedAttrs as $optKey => $val) {
+            $optStr = (string)$optKey;
+            if (preg_match('/^(\d+)_chk(\d+)$/', $optStr, $m)) {
+                $optionId = (int)$m[1];
+                $checkboxGroups[$optionId][] = (int)$val;
+                continue;
+            }
+            $optionId = (int)$optKey;
+            if (array_key_exists($optionId, $storedTexts) || array_key_exists((string)$optionId, $storedTexts)) {
+                continue;
+            }
+            $rebuilt[$optionId] = (int)$val;
+        }
+
+        foreach ($checkboxGroups as $optionId => $vals) {
+            $rebuilt[$optionId] = $vals;
+        }
+
+        foreach ($storedTexts as $optionId => $textVal) {
+            $cleanOptId = (int)$optionId;
+            $rebuilt[$textPrefix . $cleanOptId] = (string)$textVal;
+        }
+
+        return $rebuilt;
     }
 
     /**
