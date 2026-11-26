@@ -31,14 +31,18 @@
 	@blocked {
 		path /zc_install* *.sql *.bak *.log
 	}
-	respond @blocked 403
+	handle @blocked {
+		respond 403
+	}
 
 	# Block dotfiles while preserving Let's Encrypt ACME HTTP-01 challenge path
 	@dotfiles {
 		path /.* */.*
 		not path /.well-known/acme-challenge/*
 	}
-	respond @dotfiles 403
+	handle @dotfiles {
+		respond 403
+	}
 
 	# Optional Zen Cart admin IP allowlist (kept commented out by default because an empty
 	# ADMIN_ALLOWED_IPS value inside an active remote_ip directive fails caddy validate).
@@ -48,7 +52,9 @@
 	# 	path /{$ZC_ADMIN_DIR} /{$ZC_ADMIN_DIR}/*
 	# 	not remote_ip {$ADMIN_ALLOWED_IPS}
 	# }
-	# respond @admin_denied 403
+	# handle @admin_denied {
+	# 	respond 403
+	# }
 
 	import /etc/caddy/services.d/*.caddy
 

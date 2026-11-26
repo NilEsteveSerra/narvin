@@ -70,6 +70,12 @@ fi
 grep -qE '^[[:space:]]*#.*ZC_ADMIN_DIR' "$PROD_CADDYFILE" \
   || fail "$PROD_CADDYFILE should include commented optional /{\$ZC_ADMIN_DIR}/* IP allowlist hook"
 
+grep -qE '^[[:space:]]*handle[[:space:]]+@blocked[[:space:]]*\{[[:space:]]*$' "$PROD_CADDYFILE" \
+  || fail "$PROD_CADDYFILE missing handle @blocked block"
+grep -qE '^[[:space:]]*handle[[:space:]]+@dotfiles[[:space:]]*\{[[:space:]]*$' "$PROD_CADDYFILE" \
+  || fail "$PROD_CADDYFILE missing handle @dotfiles block"
+grep -qE '^[[:space:]]*respond[[:space:]]+403[[:space:]]*$' "$PROD_CADDYFILE" \
+  || fail "$PROD_CADDYFILE missing respond 403 inside handle block"
 grep -qE '^[[:space:]]*import[[:space:]]+/etc/caddy/services\.d/\*\.caddy[[:space:]]*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing import /etc/caddy/services.d/*.caddy"
 grep -qE '^[[:space:]]*handle[[:space:]]*\{[[:space:]]*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE should wrap fallback reverse_proxy in handle { ... }"
 grep -qE '^[[:space:]]*reverse_proxy[[:space:]]+zencart:8080[[:space:]]*$' "$PROD_CADDYFILE" || fail "$PROD_CADDYFILE missing reverse_proxy zencart:8080"
@@ -141,29 +147,60 @@ def iter_routes(routes):
             if h.get("handler") == "subroute":
                 yield from iter_routes(h.get("routes", []))
 
-found_dotfile_acme_exclusion = False
+def has_direct_403(route):
+    return any(
+        h.get("handler") == "static_response" and str(h.get("status_code")) == "403"
+        for h in route.get("handle", [])
+    )
+
+def is_403(route):
+    if has_direct_403(route):
+        return True
+    for h in route.get("handle", []):
+        if h.get("handler") == "subroute":
+            for child in h.get("routes", []):
+                if not child.get("match") and is_403(child):
+                    return True
+    return False
+
+first_blocked_403_idx = None
+first_dotfile_403_idx = None
+first_reverse_proxy_idx = None
+
 for srv in servers.values():
-    for route in iter_routes(srv.get("routes", [])):
+    for idx, route in enumerate(iter_routes(srv.get("routes", []))):
         handles = route.get("handle", [])
-        is_403 = any(
-            h.get("handler") == "static_response" and str(h.get("status_code")) == "403"
-            for h in handles
-        )
-        if not is_403:
+        if first_reverse_proxy_idx is None and any(h.get("handler") == "reverse_proxy" for h in handles):
+            first_reverse_proxy_idx = idx
+        if not is_403(route):
             continue
         for m in route.get("match", []):
             paths = m.get("path", [])
             nots = m.get("not", [])
+            if "/zc_install*" in paths and first_blocked_403_idx is None:
+                first_blocked_403_idx = idx
             has_dotfile_path = "/.*" in paths
             has_acme_exclusion = any(
                 "/.well-known/acme-challenge/*" in n.get("path", [])
                 for n in nots
             )
-            if has_dotfile_path and has_acme_exclusion:
-                found_dotfile_acme_exclusion = True
+            if has_dotfile_path and has_acme_exclusion and first_dotfile_403_idx is None:
+                first_dotfile_403_idx = idx
 
-assert found_dotfile_acme_exclusion, (
+assert first_blocked_403_idx is not None, (
+    "Adapted JSON missing 403 @blocked matcher with path /zc_install*"
+)
+assert first_dotfile_403_idx is not None, (
     "Adapted JSON missing 403 dotfile matcher with path /.* and not path /.well-known/acme-challenge/*"
 )
+assert first_reverse_proxy_idx is not None, (
+    "Adapted JSON missing reverse_proxy handler"
+)
+assert first_blocked_403_idx < first_reverse_proxy_idx, (
+    f"@blocked 403 route (idx={first_blocked_403_idx}) must appear before reverse_proxy (idx={first_reverse_proxy_idx})"
+)
+assert first_dotfile_403_idx < first_reverse_proxy_idx, (
+    f"@dotfiles 403 route (idx={first_dotfile_403_idx}) must appear before reverse_proxy (idx={first_reverse_proxy_idx})"
+)
 ' <<<"$adapted_json" || fail "Adapted Caddyfile.prod JSON failed Review Focus #3 verification"
-pass "Adapted Caddyfile.prod JSON blocks dotfiles (403), excludes /.well-known/acme-challenge/*, and omits trusted_proxies"
+pass "Adapted Caddyfile.prod JSON blocks @blocked & dotfiles (403) before reverse_proxy, excludes /.well-known/acme-challenge/*, and omits trusted_proxies"

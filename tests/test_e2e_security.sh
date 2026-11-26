@@ -442,8 +442,8 @@ pass "scripts/db-backup.sh created valid 0600 gzipped InnoDB backup against live
 
 # Verify .htaccess + Caddy security via HTTPS
 zc_install_prod_code="$(http_status_https "https://localhost:${HTTPS_PORT}/zc_install/")"
-[[ "$zc_install_prod_code" == "403" || "$zc_install_prod_code" == "404" ]] \
-  || fail "Expected 403 or 404 for prod /zc_install/, got ${zc_install_prod_code}"
+[[ "$zc_install_prod_code" == "403" ]] \
+  || fail "Expected 403 for prod /zc_install/, got ${zc_install_prod_code}"
 
 git_head_code="$(http_status_https "https://localhost:${HTTPS_PORT}/.git/HEAD")"
 [[ "$git_head_code" == "403" ]] || fail "Expected 403 for prod /.git/HEAD, got ${git_head_code}"
