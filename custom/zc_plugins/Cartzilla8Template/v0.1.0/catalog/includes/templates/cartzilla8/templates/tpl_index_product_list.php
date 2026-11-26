@@ -110,7 +110,23 @@ $cz8WrapClass = empty($cz8ShowFilterSidebar) ? 'centerColumn container pb-5 mb-2
     require $template->get_template_dir('tpl_modules_product_listing.php', DIR_WS_TEMPLATE, $current_page_base, 'templates') . '/tpl_modules_product_listing.php';
 
     if (!empty($error_categories) && isset($db) && is_object($db)) {
-        $check_category = $db->Execute("SELECT categories_id FROM " . TABLE_CATEGORIES . " WHERE categories_id='" . (int)($cPath ?? 0) . "'");
+        $cz8LeafCatId = 0;
+        if (!empty($cPath)) {
+            $cPathParts = array_values(array_filter(explode('_', (string)$cPath), static fn (string $seg): bool => $seg !== ''));
+            if ($cPathParts !== []) {
+                $cz8LeafCatId = (int)end($cPathParts);
+            }
+        }
+        if ($cz8LeafCatId <= 0) {
+            $cz8LeafCatId = (int)($current_category_id ?? 0);
+        }
+        $checkCatSql = 'SELECT categories_id FROM ' . TABLE_CATEGORIES . ' WHERE categories_id = :catId';
+        if (method_exists($db, 'bindVars')) {
+            $checkCatSql = $db->bindVars($checkCatSql, ':catId', $cz8LeafCatId, 'integer');
+        } else {
+            $checkCatSql = str_replace(':catId', (string)$cz8LeafCatId, $checkCatSql);
+        }
+        $check_category = $db->Execute($checkCatSql);
         if ($check_category && $check_category->RecordCount() === 0) {
             $new_products_category_id = '0';
             $cPath = '';

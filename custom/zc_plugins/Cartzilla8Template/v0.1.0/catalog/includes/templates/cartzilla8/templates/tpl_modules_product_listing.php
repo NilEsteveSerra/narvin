@@ -74,9 +74,10 @@ $cz8SaleLabel = defined('TEXT_CZ8_SALE_BADGE') ? TEXT_CZ8_SALE_BADGE : 'Sale';
                 : 'products_id=' . $pid;
             $infoPage = function_exists('zen_get_info_page') ? zen_get_info_page($pid) : 'product_info';
             $url = zen_href_link($infoPage, $cPathArg);
-            $name = function_exists('zen_get_products_name')
-                ? (string)zen_get_products_name($pid)
-                : (string)($record['products_name'] ?? '');
+            $name = (string)($record['products_name'] ?? '');
+            if ($name === '' && function_exists('zen_get_products_name')) {
+                $name = (string)zen_get_products_name($pid);
+            }
             $rawImg = trim((string)($record['products_image'] ?? ''));
             $image = $rawImg !== '' ? ($cz8ImgPrefix . ltrim($rawImg, '/')) : '';
             $priceHtml = function_exists('zen_get_products_display_price')

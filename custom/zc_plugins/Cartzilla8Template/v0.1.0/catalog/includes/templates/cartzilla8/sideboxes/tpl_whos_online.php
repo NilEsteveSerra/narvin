@@ -14,6 +14,9 @@ $content = '<div id="' . $domId . '" class="sideBoxContent d-flex align-items-ce
 $content .= '<i class="ci-user fs-base text-primary flex-shrink-0" aria-hidden="true"></i>';
 $content .= '<div class="min-w-0">';
 foreach ($items as $line) {
-    $content .= '<div>' . cz8_esc((string)$line) . '</div>';
+    $normalized = str_replace(['&nbsp;', "\xC2\xA0"], ' ', (string)$line);
+    $segments = preg_split('/<br\s*\/?>/i', $normalized) ?: [$normalized];
+    $escapedSegments = array_map(static fn (string $seg): string => cz8_esc(trim($seg)), $segments);
+    $content .= '<div>' . implode('<br>', $escapedSegments) . '</div>';
 }
 $content .= '</div></div>';

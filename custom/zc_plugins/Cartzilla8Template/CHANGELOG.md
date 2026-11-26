@@ -27,3 +27,4 @@ Pre-1.0 versions (`< 1.0.0`) record changes under `[Unreleased]`; released versi
 
 ### Fixed
 - Fixed PHP 8 pass-by-reference fatal error in `common/main_template_vars.php` by initializing `$body_code = $body_code ?? '';` before passing `$body_code` to `$zco_notifier->notify('NOTIFY_MAIN_TEMPLATE_VARS_END', $template_dir, $body_code)`.
+- Fixed `sideboxes/tpl_ezpages.php` handling of core `page_open_new_window == '1'` links (`" rel="noreferrer noopener" target="_blank`), `sideboxes/tpl_whos_online.php` `&nbsp;` + `<br>` normalization, and `templates/tpl_index_product_list.php` nested `$cPath` leaf resolution with `$db->bindVars()`.

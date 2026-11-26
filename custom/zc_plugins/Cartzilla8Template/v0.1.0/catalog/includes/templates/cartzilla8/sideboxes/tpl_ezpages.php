@@ -16,10 +16,20 @@ for ($i = 1, $n = count($linksList); $i <= $n; $i++) {
     if (!isset($linksList[$i]) || !is_array($linksList[$i])) {
         continue;
     }
-    $linkHref = (string)($linksList[$i]['link'] ?? '#');
+    $rawLink = (string)($linksList[$i]['link'] ?? '#');
+    $openNewWindow = str_contains($rawLink, 'target="_blank') || str_contains($rawLink, '" rel="noreferrer noopener"');
+    $cleanHref = $rawLink;
+    if (str_contains($rawLink, '"')) {
+        $quotePos = strpos($rawLink, '"');
+        $cleanHref = $quotePos !== false ? trim(substr($rawLink, 0, $quotePos)) : $rawLink;
+    }
+    if ($cleanHref === '') {
+        $cleanHref = '#';
+    }
     $linkName = (string)($linksList[$i]['name'] ?? '');
+    $targetAttrs = $openNewWindow ? ' rel="noreferrer noopener" target="_blank"' : '';
     $content .= '<li class="list-group-item px-0 py-2 bg-transparent border-bottom">'
-        . '<a class="d-flex align-items-center justify-content-between text-decoration-none text-body" href="' . cz8_esc($linkHref) . '">'
+        . '<a class="d-flex align-items-center justify-content-between text-decoration-none text-body" href="' . cz8_esc($cleanHref) . '"' . $targetAttrs . '>'
         . '<span class="text-truncate">' . cz8_esc($linkName) . '</span>'
         . '<i class="ci-chevron-right fs-xs text-body-tertiary ms-2" aria-hidden="true"></i>'
         . '</a></li>';

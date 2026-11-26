@@ -1006,6 +1006,57 @@ $gv_balance = 0;
 require $tplRoot . '/sideboxes/tpl_shopping_cart.php';
 $assert(str_contains($content, BOX_SHOPPING_CART_EMPTY), 'tpl_shopping_cart.php handles empty cart state cleanly');
 
+// 3f. Regression checks for Review Findings 1-3 (core output formats & leaf cPath binding)
+$box_id = 'ezpages';
+$var_linksList = [
+    1 => ['link' => 'https://example.com/promo" rel="noreferrer noopener" target="_blank', 'name' => 'External Promo'],
+    2 => ['link' => 'index.php?main_page=page&id=2', 'name' => 'Internal Page'],
+];
+require $tplRoot . '/sideboxes/tpl_ezpages.php';
+$assert(
+    str_contains($content, 'href="https://example.com/promo" rel="noreferrer noopener" target="_blank"'),
+    'tpl_ezpages.php strips core new-window suffix from URL and emits clean rel/target attributes'
+);
+$assert(
+    !str_contains($content, '&quot;'),
+    'tpl_ezpages.php does not corrupt href with &quot; on new-window links'
+);
+
+$box_id = 'whos_online';
+$whos_online = ['There currently are&nbsp;2&nbsp;guests&nbsp;and&nbsp;<br>1&nbsp;member&nbsp;online. <script>x</script>'];
+require $tplRoot . '/sideboxes/tpl_whos_online.php';
+$assert(
+    str_contains($content, 'There currently are 2 guests and<br>1 member online. &lt;script&gt;x&lt;/script&gt;'),
+    'tpl_whos_online.php normalizes &nbsp; and <br> while escaping XSS segments'
+);
+
+$spyDb = new class extends queryFactory {
+    public array $queries = [];
+    public function Execute(string $sql): MockResult
+    {
+        $this->queries[] = $sql;
+        if (str_contains($sql, 'WHERE categories_id = 10')) {
+            return new MockResult([['categories_id' => 10]]);
+        }
+        return parent::Execute($sql);
+    }
+};
+$savedDbForCpath = $db;
+$db = $spyDb;
+$cPath = '1_10';
+$current_category_id = 0;
+$GLOBALS['__mock_listing_split'] = new splitPageResults(0, 0, 1);
+$GLOBALS['__mock_records'] = [];
+ob_start();
+require $tplRoot . '/templates/tpl_index_product_list.php';
+ob_end_clean();
+$catQueries = array_values(array_filter($spyDb->queries, static fn (string $q): bool => str_contains($q, 'FROM ' . TABLE_CATEGORIES)));
+$assert(
+    count($catQueries) === 1 && str_contains($catQueries[0], 'WHERE categories_id = 10') && $cPath === '1_10',
+    'tpl_index_product_list.php binds leaf category ID 10 from cPath=1_10 via bindVars()'
+);
+$db = $savedDbForCpath;
+
 // 3e. Regression check: common/main_template_vars.php passes $body_code by reference to base::notify()
 $strictNotifier = new class extends base {
     public array $events = [];
