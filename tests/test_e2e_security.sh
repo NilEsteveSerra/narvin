@@ -434,7 +434,10 @@ TEMP_HOST_FILES+=("$e2e_backup_file")
 [[ -s "$e2e_backup_file" ]] || fail "Backup file is empty: $e2e_backup_file"
 [[ "$(file_mode "$e2e_backup_file")" == "600" ]] || fail "Expected 0600 permissions on backup file, got $(file_mode "$e2e_backup_file")"
 gzip -t "$e2e_backup_file" || fail "Prod backup file failed gzip -t integrity check"
-gzip -dc "$e2e_backup_file" | grep -q "ENGINE=InnoDB" || fail "Prod backup SQL missing ENGINE=InnoDB"
+gzip -dc "$e2e_backup_file" > "$TMP_DIR/prod_backup.sql"
+grep -q "CREATE TABLE" "$TMP_DIR/prod_backup.sql" || fail "Prod backup SQL missing CREATE TABLE"
+grep -q "ENGINE=InnoDB" "$TMP_DIR/prod_backup.sql" || fail "Prod backup SQL missing ENGINE=InnoDB"
+! grep -q "ENGINE=MyISAM" "$TMP_DIR/prod_backup.sql" || fail "Prod backup SQL unexpectedly contains ENGINE=MyISAM"
 pass "scripts/db-backup.sh created valid 0600 gzipped InnoDB backup against live prod mariadb"
 
 # Verify .htaccess + Caddy security via HTTPS
@@ -583,13 +586,13 @@ compose_prod exec -T zencart sh -eu -c '
   mv /tmp/define_page_4.php.bak /var/www/html/includes/languages/english/html_includes/responsive_classic/define_page_4.php
 ' || true
 
-echo "$prod_caddy_p4" | grep -qF "NARVIN_PROD_HTTPS=on|" \
+grep -qF "NARVIN_PROD_HTTPS=on|" <<<"$prod_caddy_p4" \
   || fail "Expected PHP to see HTTPS=on when proxied via prod Caddy (172.28.20.2)"
-echo "$prod_spoof_p4" | grep -qxF "HTTP_CODE=200" \
+grep -qxF "HTTP_CODE=200" <<<"$prod_spoof_p4" \
   || fail "Expected HTTP 200 on direct 127.0.0.1:8080 request inside prod zencart"
-echo "$prod_spoof_p4" | grep -qF "NARVIN_PROD_HTTPS=|" \
+grep -qF "NARVIN_PROD_HTTPS=|" <<<"$prod_spoof_p4" \
   || fail "Expected PHP to see empty HTTPS= on direct 127.0.0.1:8080 spoofed X-Forwarded-Proto request"
-if echo "$prod_spoof_p4" | grep -qF "NARVIN_PROD_HTTPS=on|"; then
+if grep -qF "NARVIN_PROD_HTTPS=on|" <<<"$prod_spoof_p4"; then
   fail "Prod Apache wrongly trusted spoofed X-Forwarded-Proto: https from 127.0.0.1"
 fi
 pass "Prod zencart trusts X-Forwarded-Proto: https ONLY from 172.28.20.2 (Caddy HTTPS=on; direct 127.0.0.1 HTTPS=)"
