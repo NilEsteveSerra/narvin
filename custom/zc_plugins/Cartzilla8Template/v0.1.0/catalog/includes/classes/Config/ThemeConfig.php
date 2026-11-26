@@ -737,7 +737,7 @@ class ThemeConfig
         }
 
         // Strip dangerous constructs from output as defense in depth.
-        $sanitized = $withoutComments;
+        $sanitized = $errors !== [] ? $decodedEscapes : $withoutComments;
         $sanitized = preg_replace('/<\/?\s*(?:style|script|iframe|object|embed|svg|link|meta)\b[^>]*>/i', '', $sanitized) ?? '';
         $sanitized = str_replace('<', '', $sanitized);
         $sanitized = preg_replace('/@(?:import|charset|namespace)\b[^;\r\n]*(?:;|$)/im', '', $sanitized) ?? '';
@@ -788,10 +788,23 @@ class ThemeConfig
         $borderRadius = self::normalizeCssDimension((string)($cfg['border_radius'] ?? '0.5rem'), 0.0, 2.5, 0.0, 40.0) ?? '0.5rem';
 
         $lines = [];
-        $lines[] = ':root, [data-bs-theme="light"] {';
+        $lines[] = ':root {';
         foreach ($palettes as $name => $p) {
             $lines[] = "  --cz-{$name}: {$p['hex']};";
             $lines[] = "  --cz-{$name}-rgb: {$p['rgb']};";
+        }
+        $lines[] = "  --cz-body-font-family: {$bodyFontStack};";
+        $lines[] = "  --cz-heading-font-family: {$headingFontStack};";
+        $lines[] = "  --cz-body-font-size: {$baseFontSize};";
+        $lines[] = "  --cz-border-radius: {$borderRadius};";
+        $lines[] = '  --cz-border-radius-sm: calc(var(--cz-border-radius) * 0.75);';
+        $lines[] = '  --cz-border-radius-lg: calc(var(--cz-border-radius) * 1.5);';
+        $lines[] = '  --cz-border-radius-xl: calc(var(--cz-border-radius) * 2);';
+        $lines[] = '  --cz-border-radius-xxl: calc(var(--cz-border-radius) * 2.5);';
+        $lines[] = '}';
+
+        $lines[] = ':root:not([data-bs-theme="dark"]), [data-bs-theme="light"] {';
+        foreach ($palettes as $name => $p) {
             $lines[] = "  --cz-{$name}-text-emphasis: {$p['emphasis']};";
             $lines[] = "  --cz-{$name}-bg-subtle: {$p['bg_subtle_light']};";
             $lines[] = "  --cz-{$name}-border-subtle: {$p['border_subtle_light']};";
@@ -806,14 +819,6 @@ class ThemeConfig
         $lines[] = "  --cz-body-color: {$bodyColor};";
         $lines[] = "  --cz-body-color-rgb: {$bodyColorRgb};";
         $lines[] = "  --cz-heading-color: {$headingColor};";
-        $lines[] = "  --cz-body-font-family: {$bodyFontStack};";
-        $lines[] = "  --cz-heading-font-family: {$headingFontStack};";
-        $lines[] = "  --cz-body-font-size: {$baseFontSize};";
-        $lines[] = "  --cz-border-radius: {$borderRadius};";
-        $lines[] = '  --cz-border-radius-sm: calc(var(--cz-border-radius) * 0.75);';
-        $lines[] = '  --cz-border-radius-lg: calc(var(--cz-border-radius) * 1.5);';
-        $lines[] = '  --cz-border-radius-xl: calc(var(--cz-border-radius) * 2);';
-        $lines[] = '  --cz-border-radius-xxl: calc(var(--cz-border-radius) * 2.5);';
         $lines[] = '}';
 
         $lines[] = '[data-bs-theme="dark"] {';
@@ -821,6 +826,7 @@ class ThemeConfig
         $lines[] = "  --cz-body-bg-rgb: {$darkBodyBgRgb};";
         $lines[] = "  --cz-body-color: {$darkBodyColor};";
         $lines[] = "  --cz-body-color-rgb: {$darkBodyColorRgb};";
+        $lines[] = '  --cz-heading-color: #ffffff;';
         foreach (['primary', 'secondary', 'success', 'info', 'warning', 'danger'] as $name) {
             $p = $palettes[$name];
             $darkEmphasis = self::rgbToHex(self::mixRgb(self::hexToRgb($p['hex']), [255, 255, 255], 0.35));
@@ -828,6 +834,14 @@ class ThemeConfig
             $lines[] = "  --cz-{$name}-bg-subtle: {$p['bg_subtle_dark']};";
             $lines[] = "  --cz-{$name}-border-subtle: {$p['border_subtle_dark']};";
         }
+        $darkSurfacePalette = self::derivePalette($darkBodyBg);
+        $lightInDarkEmphasis = self::rgbToHex(self::mixRgb(self::hexToRgb($palettes['light']['hex']), [255, 255, 255], 0.25));
+        $lines[] = "  --cz-light-text-emphasis: {$lightInDarkEmphasis};";
+        $lines[] = "  --cz-light-bg-subtle: {$darkBodyBg};";
+        $lines[] = '  --cz-light-border-subtle: #333d4c;';
+        $lines[] = '  --cz-dark-text-emphasis: #ffffff;';
+        $lines[] = "  --cz-dark-bg-subtle: {$darkSurfacePalette['bg_subtle_dark']};";
+        $lines[] = "  --cz-dark-border-subtle: {$darkSurfacePalette['border_subtle_dark']};";
         $darkLink = self::rgbToHex(self::mixRgb(self::hexToRgb($primary['hex']), [255, 255, 255], 0.35));
         $darkLinkRgb = implode(', ', self::hexToRgb($darkLink));
         $lines[] = "  --cz-link-color: {$darkLink};";
@@ -1107,7 +1121,7 @@ class ThemeConfig
 
     private static function decodeCssEscapes(string $css): string
     {
-        return preg_replace_callback(
+        $decoded = preg_replace_callback(
             '/\\\\([0-9a-fA-F]{1,6})\s?/',
             static function (array $m): string {
                 $code = (int)hexdec($m[1]);
@@ -1118,13 +1132,16 @@ class ThemeConfig
             },
             $css
         ) ?? $css;
+
+        return preg_replace('/\\\\([^\r\n\f0-9a-fA-F])/', '$1', $decoded) ?? $decoded;
     }
 
     private static function readRawJsonFromStorage(): string
     {
         global $db;
-        if (isset($db) && is_object($db) && method_exists($db, 'Execute') && defined('TABLE_CONFIGURATION')) {
-            $sql = 'SELECT configuration_value FROM ' . TABLE_CONFIGURATION . " WHERE configuration_key = '" . self::CONFIG_KEY . "'";
+        if (isset($db) && is_object($db) && method_exists($db, 'Execute') && method_exists($db, 'bindVars') && defined('TABLE_CONFIGURATION')) {
+            $sql = 'SELECT configuration_value FROM ' . TABLE_CONFIGURATION . ' WHERE configuration_key = :key:';
+            $sql = $db->bindVars($sql, ':key:', self::CONFIG_KEY, 'string');
             $res = $db->Execute($sql, 1);
             if ($res !== false && !$res->EOF) {
                 return (string)$res->fields['configuration_value'];
@@ -1151,10 +1168,9 @@ class ThemeConfig
 
         global $db;
         if (isset($db) && is_object($db) && method_exists($db, 'Execute') && method_exists($db, 'bindVars') && defined('TABLE_CONFIGURATION')) {
-            $check = $db->Execute(
-                'SELECT configuration_id FROM ' . TABLE_CONFIGURATION . " WHERE configuration_key = '" . self::CONFIG_KEY . "'",
-                1
-            );
+            $checkSql = 'SELECT configuration_id FROM ' . TABLE_CONFIGURATION . ' WHERE configuration_key = :key:';
+            $checkSql = $db->bindVars($checkSql, ':key:', self::CONFIG_KEY, 'string');
+            $check = $db->Execute($checkSql, 1);
             if ($check !== false && !$check->EOF) {
                 $sql = 'UPDATE ' . TABLE_CONFIGURATION . '
                         SET configuration_value = :val:, last_modified = now()

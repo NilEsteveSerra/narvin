@@ -58,7 +58,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             'part_card' => (string)($_POST['part_card'] ?? 'preset'),
             'part_catalog' => (string)($_POST['part_catalog'] ?? 'preset'),
             'part_product_detail' => (string)($_POST['part_product_detail'] ?? 'preset'),
-            'color_mode' => (string)($_POST['color_mode'] ?? 'light'),
+            'color_mode' => (string)($_POST['color_mode'] ?? ($formConfig['color_mode'] ?? 'auto')),
             'show_theme_switcher' => !empty($_POST['show_theme_switcher']),
             'show_offcanvas_cart' => !empty($_POST['show_offcanvas_cart']),
             'promo_topbar' => !empty($_POST['promo_topbar']),
@@ -208,9 +208,9 @@ $compiledPreview = ThemeConfig::compileThemeCss(ThemeConfig::getConfig());
                         <div class="form-group">
                             <label for="cz8-color-mode"><?= zen_output_string_protected(TEXT_CZ8_COLOR_MODE) ?></label>
                             <select name="color_mode" id="cz8-color-mode" class="form-control">
-                                <option value="light" <?= ($formConfig['color_mode'] ?? 'light') === 'light' ? 'selected' : '' ?>><?= zen_output_string_protected(TEXT_CZ8_COLOR_MODE_LIGHT) ?></option>
-                                <option value="dark" <?= ($formConfig['color_mode'] ?? 'light') === 'dark' ? 'selected' : '' ?>><?= zen_output_string_protected(TEXT_CZ8_COLOR_MODE_DARK) ?></option>
-                                <option value="auto" <?= ($formConfig['color_mode'] ?? 'light') === 'auto' ? 'selected' : '' ?>><?= zen_output_string_protected(TEXT_CZ8_COLOR_MODE_AUTO) ?></option>
+                                <option value="light" <?= ($formConfig['color_mode'] ?? 'auto') === 'light' ? 'selected' : '' ?>><?= zen_output_string_protected(TEXT_CZ8_COLOR_MODE_LIGHT) ?></option>
+                                <option value="dark" <?= ($formConfig['color_mode'] ?? 'auto') === 'dark' ? 'selected' : '' ?>><?= zen_output_string_protected(TEXT_CZ8_COLOR_MODE_DARK) ?></option>
+                                <option value="auto" <?= ($formConfig['color_mode'] ?? 'auto') === 'auto' ? 'selected' : '' ?>><?= zen_output_string_protected(TEXT_CZ8_COLOR_MODE_AUTO) ?></option>
                             </select>
                         </div>
 
