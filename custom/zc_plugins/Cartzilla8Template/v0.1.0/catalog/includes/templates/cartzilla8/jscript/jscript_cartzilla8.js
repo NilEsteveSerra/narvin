@@ -684,7 +684,7 @@
       const popupLink = event.target.closest('[data-cz8-popup-window]');
       if (popupLink) {
         const href = popupLink.getAttribute('href');
-        if (href && !href.toLowerCase().startsWith('javascript:')) {
+        if (href && !href.trim().toLowerCase().startsWith('javascript:')) {
           event.preventDefault();
           window.open(href, 'cz8Popup', 'toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes,width=680,height=560');
         }

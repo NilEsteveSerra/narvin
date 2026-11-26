@@ -79,7 +79,7 @@ $detailsLabel = defined('BUTTON_GOTO_PROD_DETAILS_ALT') ? BUTTON_GOTO_PROD_DETAI
                                 <?php if ($revTitle !== '') { ?>
                                     <h6 class="fw-semibold mb-1"><?= zen_output_string_protected($revTitle) ?></h6>
                                 <?php } ?>
-                                <p class="text-body mb-0"><?= zen_trunc_string(nl2br(zen_output_string_protected($revText), false), $maxPreview > 0 ? $maxPreview : 200) ?></p>
+                                <p class="text-body mb-0"><?= nl2br(zen_output_string_protected(zen_trunc_string($revText, $maxPreview > 0 ? $maxPreview : 200)), false) ?></p>
                             </div>
 
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">

@@ -49,6 +49,8 @@ define('TABLE_COUPONS_DESCRIPTION', 'coupons_description');
 define('TABLE_COUPON_RESTRICT', 'coupon_restrict');
 define('TABLE_CATEGORIES', 'categories');
 define('TABLE_CATEGORIES_DESCRIPTION', 'categories_description');
+define('TABLE_REVIEWS', 'reviews');
+define('TABLE_REVIEWS_DESCRIPTION', 'reviews_description');
 define('TABLE_CONFIGURATION', 'configuration');
 define('TABLE_NARVIN_PB_LAYOUTS', 'narvin_pb_layouts');
 define('TABLE_NARVIN_PB_LAYOUT_CONTENT', 'narvin_pb_layout_content');
@@ -760,6 +762,9 @@ $db = new class extends queryFactory {
         if (str_contains($sql, TABLE_PRODUCTS_DESCRIPTION)) {
             return new MockResult([['products_id' => 101, 'products_name' => 'Studio Headphones <script>x</script>']]);
         }
+        if (str_contains($sql, 'AVG(r.reviews_rating)')) {
+            return new MockResult([['avg_rating' => 3.0]]);
+        }
         if (str_contains($sql, 'FROM reviews')) {
             return new MockResult([[
                 'products_id' => 101,
@@ -768,7 +773,7 @@ $db = new class extends queryFactory {
                 'products_image' => 'headphones.jpg',
                 'reviews_rating' => 5,
                 'reviews_title' => 'Awesome <script>x</script>',
-                'reviews_text' => 'Crystal clear sound!',
+                'reviews_text' => "Sound & Vision <3 \"Pro\"\nLine 2 extra text",
                 'date_added' => '2026-11-20',
                 'customers_name' => 'Alice <script>x</script>',
             ]]);
@@ -882,6 +887,46 @@ foreach ($productTypes as $pt) {
     }
 }
 
+// 5b. Fix #1 covering tests: real AVG rating vs 0-review empty stars (no fake 4.5-star)
+$current_page_base = 'product_info';
+$savedReviewsObj = $reviews;
+$reviews = (object)['fields' => ['count' => 0]];
+ob_start();
+require $tplRoot . '/templates/tpl_product_info_display.php';
+$zeroRevPdpHtml = (string)ob_get_clean();
+$assert(str_contains($zeroRevPdpHtml, '0 Reviews'), 'PDP renders 0 Reviews when reviewCount === 0');
+$assert(
+    !str_contains($zeroRevPdpHtml, 'ci-star-half') && !str_contains($zeroRevPdpHtml, 'ci-star-filled'),
+    'PDP renders empty stars (no fake 4.5 stars) when reviewCount === 0'
+);
+
+$reviews = (object)['fields' => ['count' => 2]];
+ob_start();
+require $tplRoot . '/templates/tpl_product_info_display.php';
+$avg3PdpHtml = (string)ob_get_clean();
+$assert(
+    substr_count($avg3PdpHtml, 'ci-star-filled') === 3 && substr_count($avg3PdpHtml, 'ci-star ') === 2 && !str_contains($avg3PdpHtml, 'ci-star-half'),
+    'PDP queries AVG(reviews_rating)=3.0 and renders 3 filled + 2 empty stars'
+);
+$reviews = $savedReviewsObj;
+
+// 5c. Fix #2 covering test: music artist with $products_artist_url renders clickable <a> without &lt;a
+$current_page_base = 'product_music_info';
+$products_artist_url = 'https://artist.example.com';
+$artist = (object)['fields' => ['artists_name' => 'Synth Collective <script>x</script>']];
+$music_extras = (object)['fields' => ['artists_id' => 42]];
+$products_artist_name = '<a href="index.php?main_page=redirect&action=music_artist&artists_id=42" rel="noopener noreferrer" target="_blank">Synth Collective</a>';
+ob_start();
+require $tplRoot . '/templates/tpl_product_music_info_display_details.php';
+$musicArtistLinkHtml = (string)ob_get_clean();
+$assert(
+    str_contains($musicArtistLinkHtml, '<a href="index.php?main_page=redirect&amp;action=music_artist&amp;artists_id=42" rel="noopener noreferrer" target="_blank">Synth Collective &lt;script&gt;x&lt;/script&gt;</a>')
+    && !str_contains($musicArtistLinkHtml, '&lt;a '),
+    'tpl_product_music_info_display_details.php renders clickable artist <a> link when $products_artist_url is set'
+);
+unset($products_artist_url, $artist, $music_extras);
+$products_artist_name = 'Synth Collective <script>art</script>';
+
 // 6. Image priority & gallery assertions
 ob_start();
 require $tplRoot . '/templates/tpl_modules_main_product_image.php';
@@ -953,10 +998,35 @@ $revWriteHtml = (string)ob_get_clean();
 $assert(str_contains($revWriteHtml, 'name="rating"') && str_contains($revWriteHtml, 'name="review_text"') && str_contains($revWriteHtml, 'id="RAS"'), 'tpl_product_reviews_write_default.php renders rating radios, review_text, and anti-spam');
 
 $reviews_split = new splitPageResults(1, 1, 1);
+$savedMaxPreview = $tplSetting->MAX_PREVIEW;
+$tplSetting->MAX_PREVIEW = 18;
 ob_start();
 require $tplRoot . '/templates/tpl_reviews_default.php';
 $allRevHtml = (string)ob_get_clean();
 $assert(str_contains($allRevHtml, 'loading="lazy"') && !str_contains($allRevHtml, '<script>'), 'tpl_reviews_default.php renders lazy thumbnails and escapes XSS');
+$assert(
+    str_contains($allRevHtml, 'Sound &amp; Vision &lt;3 ...') && !preg_match('/&(?:amp|lt|gt|quot)(?!;)/', $allRevHtml),
+    'tpl_reviews_default.php truncates raw text before escaping & nl2br without corrupting HTML entities'
+);
+
+// Fix #3 covering test on tpl_product_reviews_default.php with &, <, ", newlines truncated mid-length
+$reviews_split = new splitPageResults(1, 1, 1);
+$reviewsArray = [[
+    'id' => 9,
+    'customersName' => 'Dana',
+    'dateAdded' => '2026-11-23',
+    'reviewsRating' => 5,
+    'reviewsTitle' => 'Specs',
+    'reviewsText' => "A & B < C\n\"Quote\" tail",
+]];
+ob_start();
+require $tplRoot . '/templates/tpl_product_reviews_default.php';
+$prodRevTruncHtml = (string)ob_get_clean();
+$assert(
+    str_contains($prodRevTruncHtml, "A &amp; B &lt; C<br>\n\"...") || str_contains($prodRevTruncHtml, "A &amp; B &lt; C<br>\n&quot;...") || (str_contains($prodRevTruncHtml, 'A &amp; B &lt; C<br>') && !preg_match('/&(?:amp|lt|gt|quot)(?!;)/', $prodRevTruncHtml)),
+    'tpl_product_reviews_default.php truncates raw text before escaping & nl2br without corrupting HTML entities or <br>'
+);
+$tplSetting->MAX_PREVIEW = $savedMaxPreview;
 
 $pid = 101;
 $product_details = ['products_name' => 'Studio Headphones <script>x</script>', 'products_image' => 'headphones.jpg'];

@@ -14,6 +14,8 @@ if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
+require_once __DIR__ . '/review_helpers.php';
+
 $pid = (int)($_GET['products_id'] ?? $products_id_current ?? 0);
 $products_id_current = (int)($products_id_current ?? $pid);
 $product_info_html_id = (string)($product_info_html_id ?? 'productGeneral');
@@ -103,15 +105,25 @@ if (!empty($product_info_display_extra)) {
                     <?php if ($pModel !== '') { ?>
                         <span><?= zen_output_string_protected($labelSku) ?>: <strong class="text-body-emphasis"><?= zen_output_string_protected($pModel) ?></strong></span>
                     <?php } ?>
-                    <?php if ($showReviews) { ?>
+                    <?php if ($showReviews) {
+                        $avgRating = 0.0;
+                        if ($reviewCount > 0 && isset($db) && is_object($db) && defined('TABLE_REVIEWS') && defined('TABLE_REVIEWS_DESCRIPTION')) {
+                            $avgSql = 'SELECT AVG(r.reviews_rating) AS avg_rating
+                                       FROM ' . TABLE_REVIEWS . ' r
+                                       INNER JOIN ' . TABLE_REVIEWS_DESCRIPTION . ' rd ON rd.reviews_id = r.reviews_id
+                                       WHERE r.products_id = :productsID:
+                                         AND rd.languages_id = :langID:
+                                         AND r.status = 1';
+                            $avgSql = $db->bindVars($avgSql, ':productsID:', $products_id_current, 'integer');
+                            $avgSql = $db->bindVars($avgSql, ':langID:', (int)($_SESSION['languages_id'] ?? 1), 'integer');
+                            $avgRes = $db->Execute($avgSql);
+                            if ($avgRes && !$avgRes->EOF && isset($avgRes->fields['avg_rating'])) {
+                                $avgRating = (float)$avgRes->fields['avg_rating'];
+                            }
+                        }
+                    ?>
                         <a class="d-inline-flex align-items-center gap-2 text-decoration-none text-body-secondary" href="#cz8ProductTabs">
-                            <span class="d-inline-flex gap-1 text-warning" aria-hidden="true">
-                                <i class="ci-star-filled fs-xs"></i>
-                                <i class="ci-star-filled fs-xs"></i>
-                                <i class="ci-star-filled fs-xs"></i>
-                                <i class="ci-star-filled fs-xs"></i>
-                                <i class="ci-star-half fs-xs"></i>
-                            </span>
+                            <?= cz8_render_star_icons($avgRating, 'fs-xs') ?>
                             <span><?= (int)$reviewCount ?> <?= zen_output_string_protected($labelReviews) ?></span>
                         </a>
                     <?php } ?>
