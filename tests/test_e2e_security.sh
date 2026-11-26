@@ -9,6 +9,7 @@ PROD_PROJECT="narvin-test-prod"
 HTTP_PORT="${E2E_HTTP_PORT:-18080}"
 HTTPS_PORT="${E2E_HTTPS_PORT:-18443}"
 DEV_DB_PORT="${E2E_DEV_DB_PORT:-13306}"
+DEV_ADMINER_PORT="${E2E_DEV_ADMINER_PORT:-18081}"
 ZC_ADMIN_DIR="narvin_ctrl_9x"
 E2E_DB_NAME="zencart"
 E2E_DB_USER="zencart_app"
@@ -164,6 +165,7 @@ PHP_VERSION=8.4
 DB_NAME=${E2E_DB_NAME}
 DB_USER=${E2E_DB_USER}
 DEV_DB_PORT=${DEV_DB_PORT}
+DEV_ADMINER_PORT=${DEV_ADMINER_PORT}
 ZC_ADMIN_DIR=${ZC_ADMIN_DIR}
 XDEBUG_MODE=off
 ADMIN_ALLOWED_IPS=
@@ -178,6 +180,7 @@ PHP_VERSION=8.4
 DB_NAME=${E2E_DB_NAME}
 DB_USER=${E2E_DB_USER}
 DEV_DB_PORT=${DEV_DB_PORT}
+DEV_ADMINER_PORT=${DEV_ADMINER_PORT}
 ZC_ADMIN_DIR=${ZC_ADMIN_DIR}
 XDEBUG_MODE=off
 ADMIN_ALLOWED_IPS=
@@ -308,6 +311,25 @@ mp_cid="$(compose_dev ps -q mailpit)"
 mp_port_binding="$(docker port "$mp_cid" 8025/tcp)"
 echo "$mp_port_binding" | grep -qxE '127\.0\.0\.1:8025' || fail "Expected mailpit 8025/tcp bound strictly to 127.0.0.1:8025, got: $mp_port_binding"
 pass "Mailpit UI returns HTTP 200 and 8025/tcp is bound strictly to 127.0.0.1"
+
+# Verify Adminer UI responds 200 on 127.0.0.1:${DEV_ADMINER_PORT} and is bound strictly to 127.0.0.1
+adm_elapsed=0
+adm_code=""
+while [[ "$adm_elapsed" -lt 20 ]]; do
+  adm_code="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:${DEV_ADMINER_PORT}/" 2>/dev/null || true)"
+  if [[ "$adm_code" == "200" ]]; then
+    break
+  fi
+  sleep 1
+  adm_elapsed=$((adm_elapsed + 1))
+done
+[[ "$adm_code" == "200" ]] || fail "Expected HTTP 200 from Adminer UI at http://127.0.0.1:${DEV_ADMINER_PORT}/, got '${adm_code:-none}'"
+
+adm_cid="$(compose_dev ps -q adminer)"
+[[ -n "$adm_cid" ]] || fail "Could not resolve adminer container ID"
+adm_port_binding="$(docker port "$adm_cid" 8080/tcp)"
+echo "$adm_port_binding" | grep -qxE "127\\.0\\.0\\.1:${DEV_ADMINER_PORT}" || fail "Expected adminer 8080/tcp bound strictly to 127.0.0.1:${DEV_ADMINER_PORT}, got: $adm_port_binding"
+pass "Adminer UI returns HTTP 200 and 8080/tcp is bound strictly to 127.0.0.1:${DEV_ADMINER_PORT}"
 
 # Tear down dev stack completely BEFORE starting prod stack (shared IPAM subnets)
 echo "==> Tearing down Dev E2E stack before starting Prod E2E stack..."

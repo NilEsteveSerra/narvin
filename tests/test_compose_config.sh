@@ -66,6 +66,7 @@ PHP_VERSION=8.4
 DB_NAME=zencart
 DB_USER=zencart_app
 DEV_DB_PORT=13306
+DEV_ADMINER_PORT=18081
 ZC_ADMIN_DIR=narvin_ctrl_9x
 XDEBUG_MODE=debug,develop
 ADMIN_ALLOWED_IPS=203.0.113.10/32
@@ -86,7 +87,7 @@ import json, sys
 
 cfg = json.loads(sys.stdin.read())
 services = cfg.get("services", {})
-expected = {"caddy", "zencart", "mariadb", "mailpit"}
+expected = {"caddy", "zencart", "mariadb", "mailpit", "adminer"}
 assert set(services.keys()) == expected, f"Expected dev services {expected}, got {set(services.keys())}"
 
 zencart = services["zencart"]
@@ -110,9 +111,7 @@ assert "Caddyfile.dev" in caddy_mounts["/etc/caddy/Caddyfile"].get("source", "")
 
 mariadb = services["mariadb"]
 db_ports = mariadb.get("ports", [])
-assert any(str(p.get("published")) == "13306" and p.get("host_ip") == "127.0.0.1" for p in db_ports), (
-    f"Expected mariadb bound to 127.0.0.1:13306 in dev, got {db_ports}"
-)
+assert not db_ports, f"MariaDB must stay internal with zero published ports even in dev, got {db_ports}"
 
 mailpit = services["mailpit"]
 mp_ports = mailpit.get("ports", [])
@@ -120,8 +119,22 @@ assert any(str(p.get("published")) == "8025" and p.get("host_ip") == "127.0.0.1"
     f"Expected mailpit bound to 127.0.0.1:8025 in dev, got {mp_ports}"
 )
 assert "app" in mailpit.get("networks", {})
+
+adminer = services["adminer"]
+adm_ports = adminer.get("ports", [])
+adm_nets = adminer.get("networks", {})
+assert any(str(p.get("published")) == "18081" and p.get("host_ip") == "127.0.0.1" for p in adm_ports), (
+    f"Expected adminer bound to 127.0.0.1:18081 in dev, got {adm_ports}"
+)
+assert set(adm_nets.keys()) == {"app", "data"}, (
+    f"Expected adminer attached to app and data, got {adm_nets}"
+)
+assert adminer.get("read_only") is True
+assert "ALL" in adminer.get("cap_drop", [])
+assert "no-new-privileges:true" in adminer.get("security_opt", [])
+assert adminer.get("environment", {}).get("ADMINER_DEFAULT_SERVER") == "mariadb"
 ' <<<"$dev_json" || fail "Rendered dev Compose assertions failed"
-pass "Rendered dev config validates cleanly and includes caddy, zencart, mariadb, mailpit"
+pass "Rendered dev config validates cleanly and includes caddy, zencart, mariadb, mailpit, adminer"
 
 # 6. Validate and inspect rendered PROD config
 prod_json="$(

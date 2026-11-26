@@ -11,7 +11,7 @@ PROD_FILES := -f compose.yaml -f compose.prod.yaml
 help:
 	@echo "Narvin Docker Platform Targets:"
 	@echo "  init          Initialize .env (if absent) and generate secrets/*.txt"
-	@echo "  dev-up        Build and start development stack (with Mailpit + Xdebug)"
+	@echo "  dev-up        Build and start development stack (with Mailpit, Adminer + Xdebug)"
 	@echo "  dev-down      Stop development stack"
 	@echo "  prod-build    Build hardened production image"
 	@echo "  prod-up       Start hardened production stack"
