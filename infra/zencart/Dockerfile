@@ -16,8 +16,8 @@ RUN set -eu; \
     rm -rf /var/lib/apt/lists/*
 
 RUN set -eu; \
-    a2enmod rewrite headers deflate expires remoteip setenvif; \
-    a2dismod -f status autoindex; \
+    a2enmod rewrite headers deflate expires remoteip setenvif autoindex authz_groupfile; \
+    a2dismod -f status; \
     printf 'Listen 8080\n' > /etc/apache2/ports.conf; \
     mkdir -p /var/run/apache2 /var/lock/apache2; \
     chown -R www-data:www-data /var/run/apache2 /var/lock/apache2

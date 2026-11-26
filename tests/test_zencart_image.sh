@@ -54,6 +54,8 @@ grep -qE '^\s*RemoteIPInternalProxy\s+172\.28\.20\.2\s*$' infra/zencart/apache/s
   || fail "infra/zencart/apache/security.conf missing RemoteIPInternalProxy 172.28.20.2"
 grep -qE '^\s*AllowOverride\s+AuthConfig\s+Limit\s+Options\s+Indexes\s+FileInfo\s*$' infra/zencart/apache/000-default.conf \
   || fail "infra/zencart/apache/000-default.conf missing AllowOverride AuthConfig Limit Options Indexes FileInfo"
+grep -qE '^\s*Options\s+-Indexes(\s|$)' infra/zencart/apache/000-default.conf \
+  || fail "infra/zencart/apache/000-default.conf missing Options -Indexes"
 pass "All required Zen Cart image and config files exist with expected exclusions and proxy directives"
 
 # 2. Static syntax checks on host
@@ -138,8 +140,15 @@ docker run --rm --entrypoint "" "$PROD_IMAGE" sh -eu -c '
   mods="$(apache2ctl -M 2>/dev/null)"
   echo "$mods" | grep -q "remoteip_module"
   echo "$mods" | grep -q "setenvif_module"
+  echo "$mods" | grep -q "autoindex_module"
+  echo "$mods" | grep -q "authz_groupfile_module"
+  if echo "$mods" | grep -q "status_module"; then
+    echo "status_module must be disabled" >&2
+    exit 1
+  fi
   grep -qF "SetEnvIfExpr \"%{CONN_REMOTE_ADDR} == '\''172.28.20.2'\'' && %{HTTP:X-Forwarded-Proto} == '\''https'\''\" HTTPS=on" /etc/apache2/conf-enabled/security.conf
   grep -qF "AllowOverride AuthConfig Limit Options Indexes FileInfo" /etc/apache2/sites-enabled/000-default.conf
+  grep -qF "Options -Indexes" /etc/apache2/sites-enabled/000-default.conf
 ' || fail "Prod Apache config test or proxy module checks failed"
 pass "Prod Apache config syntax and remoteip/setenvif proxy directives verified"
 
