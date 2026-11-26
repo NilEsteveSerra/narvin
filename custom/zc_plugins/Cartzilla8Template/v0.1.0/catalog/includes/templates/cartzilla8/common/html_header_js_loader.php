@@ -20,7 +20,9 @@ $cz8JsAssetUrl = static function (string $subpath) use ($cz8JsWebBase, $cz8JsTem
     return $cz8JsWebBase . ltrim(zen_add_filemtime($rel), '/');
 };
 
-$cz8IsProductPage = str_starts_with((string)$current_page_base, 'product_') && str_ends_with((string)$current_page_base, '_info');
+$cz8IsProductPage = (str_starts_with((string)$current_page_base, 'product_') || str_starts_with((string)$current_page_base, 'document_'))
+    && str_ends_with((string)$current_page_base, '_info');
+$cz8IsReviewPage = in_array((string)$current_page_base, ['product_reviews', 'product_reviews_info', 'product_reviews_write'], true);
 $cz8IsListingPage = in_array((string)$current_page_base, [
     'index',
     'products_new',
@@ -56,6 +58,8 @@ if ($cz8NeedsLegacyJquery && is_file(DIR_FS_CATALOG . 'includes/templates/templa
 <?php } ?>
 <?php if ($cz8IsProductPage) { ?>
 <script src="<?= zen_output_string_protected($cz8JsAssetUrl('assets/vendor/drift-zoom/dist/Drift.min.js')) ?>" defer></script>
+<?php } ?>
+<?php if ($cz8IsProductPage || $cz8IsReviewPage) { ?>
 <script src="<?= zen_output_string_protected($cz8JsAssetUrl('assets/vendor/glightbox/dist/js/glightbox.min.js')) ?>" defer></script>
 <?php } ?>
 <?php if (!empty($this_is_home_page) || $current_page_base === 'specials') { ?>

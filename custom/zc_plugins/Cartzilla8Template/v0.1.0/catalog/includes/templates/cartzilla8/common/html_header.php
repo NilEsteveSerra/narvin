@@ -56,7 +56,9 @@ $cz8AssetUrl = static function (string $subpath) use ($cz8WebBase, $cz8TemplateR
 $cz8IsRtl = (defined('TEXT_DIRECTION') && strtolower((string)TEXT_DIRECTION) === 'rtl')
     || (defined('HTML_PARAMS') && stripos((string)HTML_PARAMS, 'dir="rtl"') !== false);
 
-$cz8IsProductPage = str_starts_with((string)$current_page_base, 'product_') && str_ends_with((string)$current_page_base, '_info');
+$cz8IsProductPage = (str_starts_with((string)$current_page_base, 'product_') || str_starts_with((string)$current_page_base, 'document_'))
+    && str_ends_with((string)$current_page_base, '_info');
+$cz8IsReviewPage = in_array((string)$current_page_base, ['product_reviews', 'product_reviews_info', 'product_reviews_write'], true);
 $cz8IsListingPage = in_array((string)$current_page_base, [
     'index',
     'products_new',
@@ -126,6 +128,8 @@ if ($cz8GoogleFontsHref !== null) {
 <?php } ?>
 <?php if ($cz8IsProductPage) { ?>
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/drift-zoom/dist/drift-basic.min.css')) ?>">
+<?php } ?>
+<?php if ($cz8IsProductPage || $cz8IsReviewPage) { ?>
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/glightbox/dist/css/glightbox.min.css')) ?>">
 <?php } ?>
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl($cz8IsRtl ? 'assets/css/theme.rtl.min.css' : 'assets/css/theme.min.css')) ?>">

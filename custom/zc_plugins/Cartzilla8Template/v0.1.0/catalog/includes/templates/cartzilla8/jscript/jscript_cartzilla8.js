@@ -640,7 +640,7 @@
     }
 
     if (typeof window.Drift === 'function') {
-      document.querySelectorAll('[data-zoom]').forEach((img) => {
+      document.querySelectorAll('[data-zoom]:not([data-zoom-options])').forEach((img) => {
         if (img.dataset.cz8DriftBound) {
           return;
         }
@@ -669,11 +669,53 @@
     }
   };
 
+  // ---------------------------------------------------------------------------
+  // 6. Product Detail Quantity Stepper & Popup Window Helpers
+  // ---------------------------------------------------------------------------
+  const initProductDetailAndPopups = () => {
+    document.addEventListener('click', (event) => {
+      const closeBtn = event.target.closest('[data-cz8-close-window]');
+      if (closeBtn) {
+        event.preventDefault();
+        window.close();
+        return;
+      }
+
+      const popupLink = event.target.closest('[data-cz8-popup-window]');
+      if (popupLink) {
+        const href = popupLink.getAttribute('href');
+        if (href && !href.toLowerCase().startsWith('javascript:')) {
+          event.preventDefault();
+          window.open(href, 'cz8Popup', 'toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes,width=680,height=560');
+        }
+        return;
+      }
+
+      const pdpDec = event.target.closest('[data-cz8-pdp-qty-dec]');
+      const pdpInc = event.target.closest('[data-cz8-pdp-qty-inc]');
+      if (pdpDec || pdpInc) {
+        const box = (pdpDec || pdpInc).closest('.cz8-count-input');
+        const input = box ? box.querySelector('[data-cz8-pdp-qty]') : null;
+        if (!input) {
+          return;
+        }
+        const min = Math.max(1, parseInt(input.getAttribute('min') || '1', 10) || 1);
+        const maxAttr = parseInt(input.getAttribute('max') || '0', 10);
+        const max = maxAttr > 0 ? maxAttr : Infinity;
+        const current = parseInt(input.value || String(min), 10) || min;
+        const next = pdpInc ? Math.min(max, current + 1) : Math.max(min, current - 1);
+        input.value = String(next);
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     initThemeSwitcher();
     initCartControllers();
     initLiveSearch();
     initQuickView();
     initVendors();
+    initProductDetailAndPopups();
   });
 })();
