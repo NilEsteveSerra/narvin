@@ -80,14 +80,37 @@ class zcObserverCartzilla8Template extends base
     public function notify_narvin_pb_register_widgets(&$class, string $eventID, mixed $params = [], mixed &$registry = null): void
     {
         $target = is_object($registry) ? $registry : (is_object($class) ? $class : null);
-        if (!is_object($target) || !method_exists($target, 'registerVariant')) {
+        if (!is_object($target)) {
             return;
         }
 
-        $target->registerVariant('product_grid', 'electronics', 'Cartzilla 8 Electronics Card', 'Cartzilla8Template');
-        $target->registerVariant('category_grid', 'electronics', 'Cartzilla 8 Electronics Grid', 'Cartzilla8Template');
-        $target->registerVariant('slider', 'electronics_hero', 'Cartzilla 8 Electronics Hero Slider', 'Cartzilla8Template');
-        $target->registerVariant('banner_countdown', 'electronics_deals', 'Cartzilla 8 Deals Countdown', 'Cartzilla8Template');
+        if (method_exists($target, 'register')) {
+            $widgetDir = dirname(__DIR__) . '/Widgets';
+            $widgetClasses = [
+                'HeroSliderWidget.php' => \Zencart\Plugins\Catalog\Cartzilla8Template\Widgets\HeroSliderWidget::class,
+                'BentoPromoWidget.php' => \Zencart\Plugins\Catalog\Cartzilla8Template\Widgets\BentoPromoWidget::class,
+                'BenefitsBarWidget.php' => \Zencart\Plugins\Catalog\Cartzilla8Template\Widgets\BenefitsBarWidget::class,
+                'BrandStripWidget.php' => \Zencart\Plugins\Catalog\Cartzilla8Template\Widgets\BrandStripWidget::class,
+                'DealCountdownWidget.php' => \Zencart\Plugins\Catalog\Cartzilla8Template\Widgets\DealCountdownWidget::class,
+            ];
+            foreach ($widgetClasses as $file => $fqcn) {
+                $path = $widgetDir . '/' . $file;
+                if (!class_exists($fqcn) && is_file($path)) {
+                    require_once $path;
+                }
+                if (class_exists($fqcn)) {
+                    $target->register(new $fqcn());
+                }
+            }
+        }
+
+        if (method_exists($target, 'registerVariant')) {
+            $target->registerVariant('product_grid', 'electronics', 'Cartzilla 8 Electronics Card', 'Cartzilla8Template');
+            $target->registerVariant('category_grid', 'electronics', 'Cartzilla 8 Electronics Grid', 'Cartzilla8Template');
+            $target->registerVariant('slider', 'electronics_hero', 'Cartzilla 8 Electronics Hero Slider', 'Cartzilla8Template');
+            $target->registerVariant('banner_countdown', 'electronics_deals', 'Cartzilla 8 Deals Countdown', 'Cartzilla8Template');
+            $target->registerVariant('button', 'pill', 'Cartzilla 8 Pill Button', 'Cartzilla8Template');
+        }
     }
 
     public function update(&$class, string $eventID, mixed $param1 = [], mixed &$param2 = null): void

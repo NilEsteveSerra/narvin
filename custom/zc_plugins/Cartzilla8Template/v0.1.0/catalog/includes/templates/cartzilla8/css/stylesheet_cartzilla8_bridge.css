@@ -231,3 +231,25 @@ form textarea:not(.form-control) {
   float: none;
   justify-content: flex-end;
 }
+
+/* Page Builder Cartzilla 8 hero & brand utilities */
+.cz8-hero-gradient {
+  background: linear-gradient(124deg, #dceeff 0%, #e7f0ff 55%, #f5e6ef 100%);
+}
+
+[data-bs-theme="dark"] .cz8-hero-gradient {
+  background: linear-gradient(124deg, #1b2434 0%, #222934 55%, #2d2230 100%);
+}
+
+.cz8-hero-media {
+  max-height: 380px;
+  object-fit: contain;
+}
+
+.cz8-brand-tile {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cz8-brand-tile:hover {
+  border-color: var(--cz-primary, #f55266) !important;
+}
