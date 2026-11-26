@@ -9,7 +9,7 @@ services:
     volumes:
       - ./zencart:/var/www/html
       # Private plugins & templates (stay outside public zencart/ fork):
-      # - ./custom/zc_plugins/NarvinTheme:/var/www/html/zc_plugins/NarvinTheme
+      - ./custom/zc_plugins/NarvinPageBuilder:/var/www/html/zc_plugins/NarvinPageBuilder
       # - ./custom/templates/my_template:/var/www/html/includes/templates/my_template
     environment:
       XDEBUG_MODE: ${XDEBUG_MODE:-off}

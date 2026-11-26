@@ -18,6 +18,7 @@ All private Zen Cart extensions live under `custom/` (detailed in `custom/README
 - **Plugins & Encapsulated Templates (recommended for Zen Cart 3.0):**
   - Path: `custom/zc_plugins/<PluginKey>/<version>/` (with `manifest.php`, `catalog/`, `admin/`, following `zencart/zc_plugins/ResponsiveClassicPlugin`).
   - Example: `custom/zc_plugins/NarvinTheme/v1.0.0/` or `custom/zc_plugins/NarvinManticore/v1.0.0/`.
+  - **Versioning & Changelogs (`custom/AGENTS.md`):** Follow `custom/AGENTS.md` and the `versioning-zc-plugins` skill (`custom/.agents/skills/versioning-zc-plugins/SKILL.md`) whenever creating or modifying plugins under `custom/zc_plugins/`.
 - **Classic Templates (only if not using `zc_plugins`):**
   - Path: `custom/templates/<template_name>/`.
   - Add `includes/templates/<template_name>/` to `zencart/.git/info/exclude` (local-only) so the empty mountpoint inside `zencart/` stays invisible to Git.
