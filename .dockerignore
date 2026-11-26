@@ -8,6 +8,7 @@ secrets
 backups
 docs
 tests
+AGENTS.md
 custom/README.md
 
 zencart/.git
