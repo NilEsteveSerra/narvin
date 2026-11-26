@@ -315,6 +315,8 @@ namespace {
     class MockQueryFactory
     {
         public bool $emptyCatalog = false;
+        /** @var list<string> */
+        public array $executedSqls = [];
         public function bindVars(string $sql, string $param, mixed $val, string $type): string
         {
             if ($type === 'integer') {
@@ -323,8 +325,13 @@ namespace {
             return str_replace($param, "'" . addslashes((string)$val) . "'", $sql);
         }
 
-        public function Execute(string $sql): MockResultSet
+        public function Execute(string $sql, int|string|bool|null $limit = null): MockResultSet
         {
+            $limitInt = (int)$limit;
+            if ($limitInt) {
+                $sql .= ' LIMIT ' . $limitInt;
+            }
+            $this->executedSqls[] = $sql;
             if ($this->emptyCatalog) {
                 if (str_contains($sql, 'COUNT(*)')) {
                     return new MockResultSet([['total' => 0]]);
@@ -335,7 +342,7 @@ namespace {
                 return new MockResultSet([['total' => 12]]);
             }
             if (str_contains($sql, TABLE_PRODUCTS)) {
-                return new MockResultSet([
+                $rows = [
                     [
                         'products_id' => 101,
                         'products_image' => 'prod-101.webp',
@@ -356,7 +363,12 @@ namespace {
                         'master_categories_id' => 2,
                         'products_name' => 'Pro Smartphone',
                     ],
-                ]);
+                ];
+                if (str_contains($sql, TABLE_SPECIALS)) {
+                    // Simulate duplicate join row for product 101 to verify PHP deduplication
+                    $rows[] = $rows[0];
+                }
+                return new MockResultSet($rows);
             }
             if (str_contains($sql, TABLE_CATEGORIES)) {
                 return new MockResultSet([
@@ -529,6 +541,7 @@ namespace {
     $assert(str_contains($brandHtml, 'SonicTech') && str_contains($brandHtml, 'loading="lazy"'), 'cz8_brand_strip renders manufacturers with lazy logos');
 
     $dealWidget = $registry->get('cz8_deal_countdown');
+    $mockDb->executedSqls = [];
     $dealHtml = $dealWidget->render([
         'id' => 'node_deal_1',
         'node_type' => 'widget',
@@ -542,6 +555,9 @@ namespace {
         ],
     ], ['template_key' => 'cartzilla8', 'language_id' => 1]);
     $assert(str_contains($dealHtml, 'data-countdown-date=') && str_contains($dealHtml, 'product-card') && str_contains($dealHtml, 'data-days'), 'cz8_deal_countdown renders Timezz countdown and reuses product cards');
+    $dealSql = $mockDb->executedSqls[0] ?? '';
+    $assert(!str_contains(strtoupper($dealSql), 'SELECT DISTINCT'), 'cz8_deal_countdown avoids SELECT DISTINCT with non-selected ORDER BY columns');
+    $assert(substr_count($dealHtml, 'class="product-card ') === 2, 'cz8_deal_countdown deduplicates duplicate product IDs in PHP');
 
     // -------------------------------------------------------------------------
     // 7. ScriptedInstaller seeding, idempotency, validateUpgrade, uninstall
@@ -573,6 +589,8 @@ namespace {
             ['languages_id' => 2, 'code' => 'es'],
         ];
         public array $deletedConfigGroups = [];
+        /** @var list<string> */
+        public array $executedSqls = [];
 
         public function prepare_input(string $v): string
         {
@@ -597,9 +615,22 @@ namespace {
             return 1;
         }
 
-        public function Execute(string $sql): MockResultSet
+        public function Execute(string $sql, int|string|bool|null $limit = null): MockResultSet
         {
+            $limitInt = (int)$limit;
+            if ($limitInt) {
+                $sql .= ' LIMIT ' . $limitInt;
+            }
             $s = trim($sql);
+            $this->executedSqls[] = $s;
+
+            if (preg_match('/^SHOW\s+TABLES\s+LIKE\b.*\bLIMIT\b/i', $s) === 1) {
+                throw new \RuntimeException('Invalid SQL: SHOW TABLES LIKE must not include LIMIT: ' . $s);
+            }
+            if (preg_match('/\bLIMIT\s+\d+\s+LIMIT\s+\d+/i', $s) === 1) {
+                throw new \RuntimeException('Invalid SQL: duplicate LIMIT clause: ' . $s);
+            }
+
             if (stripos($s, 'SHOW TABLES LIKE') === 0) {
                 return new MockResultSet([['table' => 'exists']]);
             }
@@ -706,7 +737,7 @@ namespace {
                 protected function executeInstall() { return true; }
                 protected function executeUpgrade($oldVersion) { return true; }
                 protected function executeUninstall() { return true; }
-                protected function executeInstallerSelectQuery(string $sql, int $limit = 0): mixed { return $this->dbConn->Execute($sql); }
+                protected function executeInstallerSelectQuery(string $sql, int $limit = 0): mixed { return $this->dbConn->Execute($sql, $limit); }
                 protected function executeInstallerSql(string $sql): bool { $this->dbConn->Execute($sql); return true; }
                 protected function executeInstallerDbPerform(string $table, array $data, string $action = "INSERT", string $where = ""): void { $this->dbConn->perform($table, $data, $action, $where); }
                 protected function getOrCreateConfigGroupId(string $title, string $desc): int { return 55; }
@@ -760,6 +791,12 @@ namespace {
     $assert(count($installerDb->deletedConfigGroups) === 1, 'executeUninstall() deletes Cartzilla 8 Template config group');
     $assert(count($installerDb->templates) === 0, 'executeUninstall() removes Cartzilla8Template template seeds');
     $assert(count($installerDb->layouts) === 0 && count($installerDb->layoutContent) === 0, 'executeUninstall() removes home_main_electronics layout & content');
+
+    $badLimitSql = array_filter($installerDb->executedSqls, static fn(string $sql): bool =>
+        preg_match('/^SHOW\s+TABLES\s+LIKE\b.*\bLIMIT\b/i', $sql) === 1
+        || preg_match('/\bLIMIT\s+\d+\s+LIMIT\s+\d+/i', $sql) === 1
+    );
+    $assert($badLimitSql === [] && count($installerDb->executedSqls) > 0, 'ScriptedInstaller executes zero SHOW TABLES LIKE ... LIMIT or duplicate LIMIT ... LIMIT queries');
 
     echo "\nTotal failures: {$failures}\n";
     exit($failures === 0 ? 0 : 1);

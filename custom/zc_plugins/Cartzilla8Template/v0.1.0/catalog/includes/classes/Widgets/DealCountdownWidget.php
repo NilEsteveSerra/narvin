@@ -126,7 +126,7 @@ class DealCountdownWidget extends AbstractWidget
         $limit = max(1, min(12, (int)($settings['limit'] ?? 4)));
         $source = (string)($settings['source'] ?? 'specials');
 
-        $select = 'SELECT DISTINCT p.products_id, p.products_image, p.products_price, p.products_tax_class_id, '
+        $select = 'SELECT p.products_id, p.products_image, p.products_price, p.products_tax_class_id, '
             . 'p.products_model, p.products_quantity, pd.products_name '
             . 'FROM ' . TABLE_PRODUCTS . ' p '
             . 'INNER JOIN ' . TABLE_PRODUCTS_DESCRIPTION . ' pd ON pd.products_id = p.products_id AND pd.language_id = :langId: ';
@@ -158,8 +158,13 @@ class DealCountdownWidget extends AbstractWidget
 
         $res = $db->Execute($sql);
         $products = [];
+        $seenPids = [];
         foreach ($res as $row) {
             $pid = (int)$row['products_id'];
+            if ($pid <= 0 || isset($seenPids[$pid])) {
+                continue;
+            }
+            $seenPids[$pid] = true;
             $infoPage = function_exists('zen_get_info_page') ? zen_get_info_page($pid) : 'product_info';
             $url = function_exists('zen_href_link')
                 ? zen_href_link($infoPage, 'products_id=' . $pid)

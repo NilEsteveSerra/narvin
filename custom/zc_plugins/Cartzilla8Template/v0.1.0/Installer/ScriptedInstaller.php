@@ -136,7 +136,7 @@ class ScriptedInstaller extends ScriptedInstallBase
 
         // 1. Idempotently seed reusable page template cz8_home_electronics
         $tplSql = 'SELECT template_id FROM ' . TABLE_NARVIN_PB_TEMPLATES
-            . " WHERE template_key = '" . $this->dbConn->prepare_input(self::HOME_TEMPLATE_KEY) . "' LIMIT 1";
+            . " WHERE template_key = '" . $this->dbConn->prepare_input(self::HOME_TEMPLATE_KEY) . "'";
         $tplRes = $this->executeInstallerSelectQuery($tplSql, 1);
         if ($tplRes !== false && $tplRes->EOF) {
             $this->executeInstallerDbPerform(TABLE_NARVIN_PB_TEMPLATES, [
@@ -155,7 +155,7 @@ class ScriptedInstaller extends ScriptedInstallBase
         // 2. Idempotently seed active zone home_main_electronics for cartzilla8
         $layoutSql = 'SELECT layout_id FROM ' . TABLE_NARVIN_PB_LAYOUTS
             . " WHERE layout_key = '" . $this->dbConn->prepare_input(self::HOME_ZONE_KEY) . "'"
-            . " AND template_key = '" . $this->dbConn->prepare_input(self::HOME_ZONE_TEMPLATE) . "' LIMIT 1";
+            . " AND template_key = '" . $this->dbConn->prepare_input(self::HOME_ZONE_TEMPLATE) . "'";
         $layoutRes = $this->executeInstallerSelectQuery($layoutSql, 1);
 
         $layoutId = 0;
@@ -188,7 +188,7 @@ class ScriptedInstaller extends ScriptedInstallBase
             }
 
             $contentCheckSql = 'SELECT layout_id FROM ' . TABLE_NARVIN_PB_LAYOUT_CONTENT
-                . ' WHERE layout_id = ' . $layoutId . ' AND language_id = ' . $langId . ' LIMIT 1';
+                . ' WHERE layout_id = ' . $layoutId . ' AND language_id = ' . $langId;
             $contentCheck = $this->executeInstallerSelectQuery($contentCheckSql, 1);
             if ($contentCheck !== false && !$contentCheck->EOF) {
                 continue;
@@ -248,7 +248,7 @@ class ScriptedInstaller extends ScriptedInstallBase
     private function tableExists(string $tableName): bool
     {
         $sql = "SHOW TABLES LIKE '" . $this->dbConn->prepare_input($tableName) . "'";
-        $res = $this->executeInstallerSelectQuery($sql, 1);
+        $res = $this->executeInstallerSelectQuery($sql);
         return $res !== false && !$res->EOF;
     }
 
