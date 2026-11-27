@@ -495,6 +495,19 @@ namespace {
     $missingInEn = array_keys(array_diff_key($esLang, $enLang));
     $assert($missingInEs === [] && $missingInEn === [], 'Admin EN/ES language files have identical keys');
 
+    $pbAdminJsSrc = (string)file_get_contents($npbV010 . '/admin/includes/javascript/narvin_page_builder.js');
+    $savePos = strpos($pbAdminJsSrc, "apiPost('saveLayout'");
+    $saveSlice = $savePos !== false ? substr($pbAdminJsSrc, $savePos, 700) : '';
+    $assert(
+        str_contains($saveSlice, 'tree = r.content.tree || tree;') && str_contains($saveSlice, 'renderInspector();'),
+        'saveLayout handler re-renders Inspector after replacing tree with server response'
+    );
+    $assert(
+        str_contains($pbAdminJsSrc, 'function resolveLiveNode(node)')
+        && str_contains($pbAdminJsSrc, 'var target = resolveLiveNode(node);'),
+        'Inspector callbacks resolve live nodes via resolveLiveNode() across tree replacements'
+    );
+
     if ($failures > 0) {
         fwrite(STDERR, "\n{$failures} test(s) FAILED.\n");
         exit(1);
