@@ -107,6 +107,7 @@ if (!class_exists('queryFactory')) {
         /** @var list<string> */
         public array $executedSqls = [];
         public bool $tablesCreated = false;
+        public bool $failNextSql = false;
 
         public function prepare_input(string $v): string
         {
@@ -141,6 +142,12 @@ if (!class_exists('queryFactory')) {
             $this->executedSqls[] = $s;
 
             if (preg_match('/^CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS/i', $s) === 1) {
+                if ($this->failNextSql) {
+                    $this->failNextSql = false;
+                    $this->error_number = 1050;
+                    $this->error_text = 'Simulated DDL failure';
+                    return new MockResultSet([]);
+                }
                 $this->tablesCreated = true;
                 return new MockResultSet([]);
             }
@@ -328,7 +335,12 @@ if (!class_exists('Zencart\PluginSupport\ScriptedInstaller')) {
             protected function executeUninstall() { return true; }
             protected function preUninstall(): array { return []; }
             protected function executeInstallerSelectQuery(string $sql, ?int $limit = null): mixed { return $this->dbConn->Execute($sql, $limit); }
-            protected function executeInstallerSql(string $sql): bool { $this->dbConn->Execute($sql); return true; }
+            protected function executeInstallerSql(string $sql): bool {
+                $this->dbConn->error_number = 0;
+                $this->dbConn->error_text = "";
+                $this->dbConn->Execute($sql);
+                return $this->dbConn->error_number === 0;
+            }
             protected function executeInstallerDbPerform(string $table, array $data, string $action = "INSERT", string $where = ""): bool { $this->dbConn->perform($table, $data, $action, $where); return true; }
         }
     ');
@@ -369,6 +381,8 @@ $assert(MenuSanitizer::sanitizeUrl('index.php?main_page=specials') === 'index.ph
 $assert(MenuSanitizer::sanitizeUrl('#featured') === '#featured', 'sanitizeUrl allows #anchor');
 $assert(MenuSanitizer::sanitizeUrl('mailto:info@example.com') === 'mailto:info@example.com', 'sanitizeUrl allows mailto:');
 $assert(MenuSanitizer::sanitizeUrl('tel:+15550100') === 'tel:+15550100', 'sanitizeUrl allows tel:');
+$assert(MenuSanitizer::sanitizeUrl('https://example.com/' . str_repeat('a', 493)) === null, 'sanitizeUrl rejects URLs exceeding 512 bytes');
+$assert(MenuSanitizer::sanitizeUrl('https://example.com/' . str_repeat('a', 492)) !== null, 'sanitizeUrl allows URLs up to 512 bytes');
 
 $assert(
     MenuSanitizer::sanitizeCssClasses('nav-item " onclick="alert(1)') === 'nav-item',
@@ -444,9 +458,24 @@ $validTreeInput = [
 $validTreeResult = MenuSanitizer::sanitizeTree($validTreeInput, ['auto', 'link', 'dropdown', 'megamenu', 'categories_mega']);
 $assert($validTreeResult['valid'] === true && count($validTreeResult['items']) === 1, 'sanitizeTree accepts valid item tree');
 
+$nonArrayTopResult = MenuSanitizer::sanitizeTree(['invalid'], ['auto', 'link']);
+$assert($nonArrayTopResult['valid'] === false, 'sanitizeTree rejects top-level non-array item');
+
+$longCatIds = implode(',', range(1000, 1200));
+$longCatResult = MenuSanitizer::sanitizeTree([
+    ['target_type' => 'category', 'target_value' => $longCatIds],
+], ['auto', 'link']);
+$assert($longCatResult['valid'] === false, 'sanitizeTree rejects category target_value exceeding 512 chars');
+
 // -------------------------------------------------------------------------
 // Part 1.3: test_installer_seeds_system_menus_idempotently
 // -------------------------------------------------------------------------
+$failDb = new queryFactory();
+$failDb->failNextSql = true;
+$failInstaller = new class($failDb, new MockErrorContainer()) extends ScriptedInstaller {
+    public function runInstall(): mixed { return $this->executeInstall(); }
+};
+$assert($failInstaller->runInstall() === false && $failDb->menus === [], 'executeInstall aborts and returns false when ensureSchema fails');
 $db = new queryFactory();
 $errorContainer = new MockErrorContainer();
 $installer = new class($db, $errorContainer) extends ScriptedInstaller {
@@ -556,7 +585,10 @@ $assert($repo->deleteMenu($customId) === true, 'deleteMenu deletes custom menu')
 $assert($repo->findById($customId) === null && $repo->getRawItemsForMenu($customId) === [], 'Deleted custom menu and its items are removed');
 
 $preWarn = $installer->runPreUninstall();
-$assert(!empty($preWarn) && ($preWarn[0]['type'] ?? '') === 'warning', 'preUninstall returns warning prompt');
+$assert(
+    !empty($preWarn) && is_string($preWarn[0] ?? null) && str_contains($preWarn[0], WARNING_NARVIN_MENUS_UNINSTALL_DATA),
+    'preUninstall returns HTML warning string containing WARNING_NARVIN_MENUS_UNINSTALL_DATA'
+);
 $installer->runUninstall();
 $assert(
     $db->menus === [] && $db->menuItems === [] && $db->menuItemDescriptions === [] && !isset($GLOBALS['registeredAdminPages']['toolsNarvinMenus']),
