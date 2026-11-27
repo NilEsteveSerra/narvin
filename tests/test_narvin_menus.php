@@ -34,6 +34,8 @@ define('TABLE_CATEGORIES_DESCRIPTION', 'categories_description');
 define('TABLE_EZPAGES', 'ezpages');
 define('TABLE_EZPAGES_CONTENT', 'ezpages_content');
 define('TABLE_NARVIN_PB_LAYOUTS', 'narvin_pb_layouts');
+define('TABLE_ADMIN_MENUS', 'admin_menus');
+define('TABLE_ADMIN_PAGES', 'admin_pages');
 
 if (!function_exists('zen_output_string_protected')) {
     function zen_output_string_protected(?string $string): string
@@ -197,6 +199,8 @@ if (!class_exists('queryFactory')) {
         public array $ezpagesContent = [];
         /** @var list<array<string, mixed>> */
         public array $pbLayouts = [];
+        /** @var array<string, array<string, mixed>> */
+        public array $adminMenus = [];
         public int $categorySqlCount = 0;
         public int $ezpageSqlCount = 0;
         public int $pbLayoutSqlCount = 0;
@@ -441,6 +445,30 @@ if (!class_exists('queryFactory')) {
                 return new MockResultSet($rows);
             }
 
+            if (defined('TABLE_ADMIN_MENUS') && str_contains($s, TABLE_ADMIN_MENUS)) {
+                if (stripos($s, 'SELECT') === 0 && preg_match("/menu_key\s*=\s*'([^']+)'/i", $s, $m)) {
+                    $key = $m[1];
+                    return isset($this->adminMenus[$key])
+                        ? new MockResultSet([$this->adminMenus[$key]])
+                        : new MockResultSet([]);
+                }
+                if (stripos($s, 'DELETE') === 0 && preg_match("/menu_key\s*=\s*'([^']+)'/i", $s, $m)) {
+                    unset($this->adminMenus[$m[1]]);
+                    return new MockResultSet([]);
+                }
+            }
+
+            if (defined('TABLE_ADMIN_PAGES') && str_contains($s, TABLE_ADMIN_PAGES)) {
+                if (stripos($s, 'SELECT') === 0 && preg_match("/menu_key\s*=\s*'([^']+)'/i", $s, $m)) {
+                    $key = $m[1];
+                    $rows = array_values(array_filter(
+                        $GLOBALS['registeredAdminPages'] ?? [],
+                        static fn(array $p): bool => ($p['menuKey'] ?? '') === $key
+                    ));
+                    return new MockResultSet($rows);
+                }
+            }
+
             return new MockResultSet([]);
         }
 
@@ -479,6 +507,13 @@ if (!class_exists('queryFactory')) {
             if (defined('TABLE_NARVIN_MENU_ITEM_DESCRIPTIONS') && $table === TABLE_NARVIN_MENU_ITEM_DESCRIPTIONS) {
                 if (strtoupper($action) === 'INSERT') {
                     $this->menuItemDescriptions[] = $row;
+                }
+                return;
+            }
+
+            if (defined('TABLE_ADMIN_MENUS') && $table === TABLE_ADMIN_MENUS) {
+                if (strtoupper($action) === 'INSERT' && isset($row['menu_key'])) {
+                    $this->adminMenus[(string)$row['menu_key']] = $row;
                 }
             }
         }
@@ -729,7 +764,19 @@ $installer->runInstall();
 $installer->runInstall();
 
 $assert($db->tablesCreated === true, 'ScriptedInstaller creates schema tables');
-$assert(isset($GLOBALS['registeredAdminPages']['toolsNarvinMenus']), 'ScriptedInstaller registers toolsNarvinMenus admin page');
+$assert(
+    isset($db->adminMenus['narvin'])
+    && ($db->adminMenus['narvin']['language_key'] ?? '') === 'BOX_HEADING_NARVIN'
+    && (int)($db->adminMenus['narvin']['sort_order'] ?? 0) === 12
+    && count($db->adminMenus) === 1,
+    'ScriptedInstaller creates narvin top-level admin menu idempotently'
+);
+$assert(
+    isset($GLOBALS['registeredAdminPages']['toolsNarvinMenus'])
+    && ($GLOBALS['registeredAdminPages']['toolsNarvinMenus']['menuKey'] ?? '') === 'narvin'
+    && (int)($GLOBALS['registeredAdminPages']['toolsNarvinMenus']['sortOrder'] ?? 0) === 20,
+    'ScriptedInstaller registers toolsNarvinMenus under narvin admin menu'
+);
 $assert(count($db->menus) === 2, 'ScriptedInstaller seeds exactly 2 system menus idempotently');
 
 MenuRepository::resetCache();
@@ -830,10 +877,27 @@ $assert(
     !empty($preWarn) && is_string($preWarn[0] ?? null) && str_contains($preWarn[0], WARNING_NARVIN_MENUS_UNINSTALL_DATA),
     'preUninstall returns HTML warning string containing WARNING_NARVIN_MENUS_UNINSTALL_DATA'
 );
+// Preserve narvin admin menu when sibling Narvin page remains registered, then remove when empty
+$GLOBALS['registeredAdminPages']['toolsNarvinPageBuilder'] = [
+    'pageKey' => 'toolsNarvinPageBuilder',
+    'languageKey' => 'BOX_TOOLS_NARVIN_PAGE_BUILDER',
+    'mainPage' => 'FILENAME_NARVIN_PAGE_BUILDER',
+    'menuKey' => 'narvin',
+    'displayOnMenu' => 'Y',
+    'sortOrder' => 10,
+];
 $installer->runUninstall();
 $assert(
-    $db->menus === [] && $db->menuItems === [] && $db->menuItemDescriptions === [] && !isset($GLOBALS['registeredAdminPages']['toolsNarvinMenus']),
-    'executeUninstall drops tables and deregisters toolsNarvinMenus'
+    $db->menus === [] && $db->menuItems === [] && $db->menuItemDescriptions === []
+    && !isset($GLOBALS['registeredAdminPages']['toolsNarvinMenus'])
+    && isset($db->adminMenus['narvin']),
+    'executeUninstall drops tables, deregisters toolsNarvinMenus, and keeps narvin menu when sibling pages remain'
+);
+unset($GLOBALS['registeredAdminPages']['toolsNarvinPageBuilder']);
+$installer->runUninstall();
+$assert(
+    !isset($db->adminMenus['narvin']),
+    'executeUninstall removes narvin admin menu when no narvin pages remain'
 );
 
 // -------------------------------------------------------------------------
@@ -1736,6 +1800,8 @@ define('TABLE_CATEGORIES_DESCRIPTION', 'categories_description');
 define('TABLE_EZPAGES', 'ezpages');
 define('TABLE_EZPAGES_CONTENT', 'ezpages_content');
 define('TABLE_NARVIN_PB_LAYOUTS', 'narvin_pb_layouts');
+define('TABLE_ADMIN_MENUS', 'admin_menus');
+define('TABLE_ADMIN_PAGES', 'admin_pages');
 class base { public function attach(object $o, array $e): void {} }
 class MockResultSet implements IteratorAggregate {
     public bool $EOF; public array $fields = []; private int $index = 0;
