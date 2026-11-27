@@ -19,5 +19,10 @@ if (class_exists('AdminRequestSanitizer')) {
             'method' => 'post',
             'pages' => ['cartzilla8_theme'],
         ],
+        'info' => [
+            'sanitizerType' => 'NULL_ACTION',
+            'method' => 'post',
+            'pages' => ['cartzilla8_theme'],
+        ],
     ]);
 }

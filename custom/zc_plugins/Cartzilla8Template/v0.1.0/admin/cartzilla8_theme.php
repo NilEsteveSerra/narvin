@@ -71,7 +71,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         ];
 
         foreach (ThemeConfig::COLOR_KEYS as $colorKey) {
-            $payload[$colorKey] = (string)($_POST[$colorKey] ?? $formConfig[$colorKey] ?? '#000000');
+            $payload[$colorKey] = (string)($_POST['cz8_color_' . $colorKey] ?? $_POST[$colorKey] ?? $formConfig[$colorKey] ?? '#000000');
         }
 
         $saveError = null;
@@ -264,7 +264,7 @@ $compiledPreview = ThemeConfig::compileThemeCss(ThemeConfig::getConfig());
                             <label for="cz8-color-text-<?= zen_output_string_protected($cKey) ?>"><?= zen_output_string_protected($cLabel) ?></label>
                             <div class="cz8-color-inputs">
                                 <input type="color" value="<?= zen_output_string_protected($pickerVal) ?>" data-cz8-color-picker="<?= zen_output_string_protected($cKey) ?>" aria-label="<?= zen_output_string_protected($cLabel) ?>">
-                                <input type="text" name="<?= zen_output_string_protected($cKey) ?>" id="cz8-color-text-<?= zen_output_string_protected($cKey) ?>" class="form-control cz8-mono" value="<?= zen_output_string_protected($cVal) ?>" maxlength="7" data-cz8-color-text="<?= zen_output_string_protected($cKey) ?>">
+                                <input type="text" name="cz8_color_<?= zen_output_string_protected($cKey) ?>" id="cz8-color-text-<?= zen_output_string_protected($cKey) ?>" class="form-control cz8-mono" value="<?= zen_output_string_protected($cVal) ?>" maxlength="7" data-cz8-color-text="<?= zen_output_string_protected($cKey) ?>">
                             </div>
                         </div>
                     <?php } ?>

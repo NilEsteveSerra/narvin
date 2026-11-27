@@ -798,6 +798,41 @@ namespace {
     );
     $assert($badLimitSql === [] && count($installerDb->executedSqls) > 0, 'ScriptedInstaller executes zero SHOW TABLES LIKE ... LIMIT or duplicate LIMIT ... LIMIT queries');
 
+    // Verify Admin observer registers all 5 Cartzilla 8 widgets + variants cleanly under IS_ADMIN_FLAG=true
+    $adminObserverPath = $cz8Root . '/admin/includes/classes/observers/auto.Cartzilla8Admin.php';
+    $pbPluginRoot = dirname(__DIR__) . '/custom/zc_plugins/NarvinPageBuilder/v0.1.0';
+    $assert(is_file($adminObserverPath), 'Admin observer auto.Cartzilla8Admin.php exists');
+    $adminProbeCode = 'define("IS_ADMIN_FLAG", true); define("DIR_FS_CATALOG", ' . var_export(dirname(__DIR__) . '/zencart/', true) . ');'
+        . ' $GLOBALS["zco_notifier"] = new class { public array $l = []; public function attach($o, $e){ foreach($e as $ev) $this->l[$ev][]=$o; } public function notify($ev, $p1=[], &$p2=null){ foreach($this->l[$ev]??[] as $o) $o->notify_narvin_pb_register_widgets($this, $ev, $p1, $p2); } };'
+        . ' class base { public function attach($o, $e){ $GLOBALS["zco_notifier"]->attach($o, $e); } }'
+        . ' require_once ' . var_export($pbPluginRoot . '/catalog/includes/classes/Schema/HtmlSanitizer.php', true) . ';'
+        . ' require_once ' . var_export($pbPluginRoot . '/catalog/includes/classes/Widgets/WidgetInterface.php', true) . ';'
+        . ' require_once ' . var_export($pbPluginRoot . '/catalog/includes/classes/Widgets/AbstractWidget.php', true) . ';'
+        . ' foreach (glob(' . var_export($pbPluginRoot . '/catalog/includes/classes/Widgets/Core/*.php', true) . ') as $f) require_once $f;'
+        . ' require_once ' . var_export($pbPluginRoot . '/catalog/includes/classes/Widgets/WidgetRegistry.php', true) . ';'
+        . ' require_once ' . var_export($adminObserverPath, true) . ';'
+        . ' new zcObserverCartzilla8Admin();'
+        . ' $reg = \Zencart\Plugins\Catalog\NarvinPageBuilder\Widgets\WidgetRegistry::getInstance();'
+        . ' echo json_encode(["types" => array_column($reg->exportForEditor(), "type"), "pg" => array_column($reg->getVariantsFor("product_grid"), "key")]);';
+    $adminProbeOut = shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($adminProbeCode));
+    $adminProbeData = is_string($adminProbeOut) ? json_decode($adminProbeOut, true) : null;
+    $adminTypes = is_array($adminProbeData['types'] ?? null) ? $adminProbeData['types'] : [];
+    foreach (['cz8_hero_slider', 'cz8_bento_promo', 'cz8_benefits_bar', 'cz8_brand_strip', 'cz8_deal_countdown'] as $wType) {
+        $assert(in_array($wType, $adminTypes, true), 'Admin observer registers ' . $wType . ' in WidgetRegistry');
+    }
+    $assert(
+        in_array('electronics', is_array($adminProbeData['pg'] ?? null) ? $adminProbeData['pg'] : [], true),
+        'Admin observer registers Cartzilla 8 product_grid electronics variant'
+    );
+
+    // Verify Admin theme customizer prefixes color inputs to avoid Zen Cart core info sanitizer stripping #
+    $adminThemeSrc = (string)file_get_contents($cz8Root . '/admin/cartzilla8_theme.php');
+    $assert(
+        str_contains($adminThemeSrc, 'name="cz8_color_')
+        && !preg_match('/<input[^>]+name="<\?=\s*zen_output_string_protected\(\$cKey\)\s*\?>"/', $adminThemeSrc),
+        'admin/cartzilla8_theme.php prefixes color POST field names with cz8_color_'
+    );
+
     echo "\nTotal failures: {$failures}\n";
     exit($failures === 0 ? 0 : 1);
 }
