@@ -200,6 +200,7 @@ if (!class_exists('queryFactory')) {
         public int $categorySqlCount = 0;
         public int $ezpageSqlCount = 0;
         public int $pbLayoutSqlCount = 0;
+        public ?bool $pbLayoutDieOnErrors = null;
         /** @var list<string> */
         public array $executedSqls = [];
         public bool $tablesCreated = false;
@@ -432,6 +433,7 @@ if (!class_exists('queryFactory')) {
 
             if (str_contains($s, TABLE_NARVIN_PB_LAYOUTS) && stripos($s, 'SELECT') === 0) {
                 $this->pbLayoutSqlCount++;
+                $this->pbLayoutDieOnErrors = $this->dieOnErrors;
                 $rows = array_values(array_filter(
                     $this->pbLayouts,
                     static fn(array $l): bool => ($l['layout_type'] ?? '') === 'landing' && (int)($l['status'] ?? 0) === 1
@@ -1134,6 +1136,26 @@ if (class_exists(MenuTreeResolver::class)) {
     );
     $GLOBALS['mockLoggedIn'] = false;
     $GLOBALS['mockGuestCheckout'] = false;
+
+    // EZ-Page alt_url starting with 'http' (internal page name e.g. http_status) + PB dieOnErrors save/restore
+    $db3->ezpages[] = ['pages_id' => 8, 'alt_url' => 'http_status', 'alt_url_external' => '', 'page_open_new_window' => 0, 'toc_chapter' => 0, 'status_visible' => 1];
+    $db3->ezpagesContent[] = ['pages_id' => 8, 'languages_id' => 1, 'pages_title' => 'HTTP Status Info'];
+    MenuTreeResolver::resetCache();
+    $db3->dieOnErrors = true;
+    $db3->pbLayoutDieOnErrors = null;
+    $altMenuId = $repo3->createMenu(['slug' => 'ez-pb-edge', 'title' => 'EZ PB Edge', 'default_layout' => 'list', 'status' => 1]);
+    $repo3->saveTree($altMenuId, MenuSanitizer::sanitizeTree([
+        ['target_type' => 'ezpage', 'target_value' => '8', 'descriptions' => [1 => ['label' => '']]],
+        ['target_type' => 'pb_page', 'target_value' => 'summer-promo', 'descriptions' => [1 => ['label' => '']]],
+    ], ['auto', 'link'])['items']);
+    $altResolved = $resolver3->resolve($repo3->findById($altMenuId), 1, ['current_page_base' => 'index']);
+    $assert(
+        str_contains((string)($altResolved[0]['url'] ?? ''), 'main_page=http_status')
+        && $db3->pbLayoutDieOnErrors === false
+        && $db3->dieOnErrors === true,
+        'MenuTreeResolver routes non-HTTP-scheme ezpage alt_url via zen_href_link and saves/restores dieOnErrors around fetchPbLandingsDataset'
+    );
+    $db3->dieOnErrors = false;
 }
 
 // -------------------------------------------------------------------------
@@ -1321,6 +1343,26 @@ if (!class_exists(MenuRenderer::class)) {
         && substr_count($edgeFooterHtml, 'aria-controls=') === 2,
         'Footer columns never nest <a> inside <button>, preserve open_new_tab/badge_text, and omit toggle/aria-controls on childless columns'
     );
+
+    $sanitizedIconSvg = MenuRenderer::renderIconSvg('grid', 'valid-cls " onclick="alert(1)');
+    $assert(
+        str_contains($sanitizedIconSvg, 'narvin-menus-icon valid-cls')
+        && !str_contains($sanitizedIconSvg, 'onclick')
+        && !str_contains($sanitizedIconSvg, 'alert(1)'),
+        'MenuRenderer::renderIconSvg sanitizes $extraClass via MenuSanitizer::sanitizeCssClasses'
+    );
+
+    $navCssBlock = '';
+    if (preg_match('/\.narvin-menus-nav-list\s*\{([^}]*)\}/s', $cssContent, $mCss)) {
+        $navCssBlock = $mCss[1];
+    }
+    $assert(
+        $navCssBlock !== ''
+        && substr_count($navCssBlock, 'padding:') === 1
+        && str_contains($cssContent, '.narvin-menus-navbar .narvin-menus-panel-parent-link')
+        && preg_match('/\.narvin-menus-footer-trigger\s+\.narvin-menus-footer-title\s*\{\s*padding:\s*0\s*;/s', $cssContent) === 1,
+        'narvin_menus.css removes duplicate padding in .narvin-menus-nav-list, raises panel-parent-link specificity, and resets footer-trigger title padding'
+    );
 }
 
 // -------------------------------------------------------------------------
@@ -1376,6 +1418,15 @@ if (!class_exists(ShortcodeExpander::class)) {
         && str_contains($expanded, '<!-- [menu:header] -->')
         && str_contains($expanded, 'title="[menu:header]"'),
         'ShortcodeExpander expands [menu:footer layout="inline"] in text nodes and leaves script/style/textarea/input/title/pre/code/comment untouched'
+    );
+
+    $malformedSkipHtml = '<pre><code>[menu:header]</pre><div>[menu:footer layout="inline"]</div>';
+    $malformedSkipOut = ShortcodeExpander::expand($malformedSkipHtml, $renderer5, ['language_id' => 1, 'current_page_base' => 'index']);
+    $assert(
+        str_contains($malformedSkipOut, '<pre><code>[menu:header]</pre>')
+        && str_contains($malformedSkipOut, 'data-narvin-menus-layout="inline"')
+        && !str_contains($malformedSkipOut, '[menu:footer layout="inline"]'),
+        'ShortcodeExpander unwinds unclosed inner skip tag when outer </pre> closes so trailing shortcodes still expand'
     );
 
     // ---------------------------------------------------------------------
@@ -1611,6 +1662,25 @@ if (!is_file($widgetFile) || !is_file($widgetViewFile) || !is_file($adminObserve
             'settings' => ['menu_slug' => 'missing-slug', 'layout' => 'inline', 'css_class' => ''],
         ], ['language_id' => 1]);
         $assert($emptyWidgetHtml === '', 'MenuWidget::render returns empty string for non-existent/empty menu');
+
+        $diagBeforeWidget = count($phpDiagnostics);
+        $nonScalarSanitized = $menuWidget->sanitizeSettings([
+            'menu_slug' => ['bad'],
+            'layout' => ['bad'],
+            'css_class' => ['bad'],
+        ]);
+        $nonScalarHtml = $menuWidget->render([
+            'id' => 'nm_node_nonscalar',
+            'node_type' => 'widget',
+            'widget_type' => 'narvin_menu',
+            'settings' => ['menu_slug' => ['bad'], 'layout' => ['bad'], 'css_class' => ['bad']],
+        ], ['language_id' => 1]);
+        $assert(
+            $nonScalarSanitized === ['menu_slug' => '', 'layout' => '', 'css_class' => '']
+            && $nonScalarHtml === ''
+            && count($phpDiagnostics) === $diagBeforeWidget,
+            'MenuWidget guards non-scalar menu_slug/layout inputs without PHP warnings'
+        );
     }
 
     // Verify Admin observer registers narvin_menu under IS_ADMIN_FLAG = true
@@ -2000,6 +2070,45 @@ PHP;
             'deleteMenu deletes non-system custom menu'
         );
     }
+
+    // Spanish Admin catalog language loading (listMenus + TEXT_NARVIN_MENUS_WIDGET_TITLE)
+    $esRun = $runAjaxSubprocess(
+        ['IS_ADMIN_FLAG' => true, 'REQUEST_METHOD' => 'POST', 'admin_id' => 1, 'csrf_valid' => true, 'is_superuser' => true, 'check_page' => true],
+        <<<'PHP'
+$_SESSION['language'] = 'spanish';
+\Zencart\Plugins\Catalog\NarvinMenus\Renderer\LayoutRegistry::reset();
+$ajax = new zcAjaxNarvinMenus();
+$res = $ajax->listMenus();
+echo json_encode([
+    'listMenus' => $res,
+    'widgetTitle' => defined('TEXT_NARVIN_MENUS_WIDGET_TITLE') ? TEXT_NARVIN_MENUS_WIDGET_TITLE : null,
+]);
+PHP
+    );
+    $esJson = $esRun['json'];
+    $esMenuLabels = is_array($esJson['listMenus']['layouts']['menu'] ?? null)
+        ? array_column($esJson['listMenus']['layouts']['menu'], 'label', 'key')
+        : [];
+    $esItemLabels = is_array($esJson['listMenus']['layouts']['item'] ?? null)
+        ? array_column($esJson['listMenus']['layouts']['item'], 'label', 'key')
+        : [];
+    $assert(
+        ($esMenuLabels['navbar'] ?? '') === 'Barra de navegación'
+        && ($esMenuLabels['footer_columns'] ?? '') === 'Columnas de pie de página'
+        && ($esItemLabels['categories_mega'] ?? '') === 'Megamenú de categorías'
+        && ($esJson['widgetTitle'] ?? '') === 'Menú de navegación',
+        'Spanish Admin session loads Spanish catalog extra_definitions layout labels and widget title via zcAjaxNarvinMenus::listMenus()'
+    );
+
+    $enCatalogLang = require $pluginRoot . '/catalog/includes/languages/english/extra_definitions/lang.narvin_menus.php';
+    $esCatalogLang = require $pluginRoot . '/catalog/includes/languages/spanish/extra_definitions/lang.narvin_menus.php';
+    $adminPageSrc = (string)file_get_contents($adminPageFile);
+    $assert(
+        ($enCatalogLang['TEXT_NARVIN_MENUS_WIDGET_TITLE'] ?? '') === 'Navigation Menu'
+        && ($esCatalogLang['TEXT_NARVIN_MENUS_WIDGET_TITLE'] ?? '') === 'Menú de navegación'
+        && str_contains($adminPageSrc, 'array_merge('),
+        'EN/ES catalog extra_definitions define TEXT_NARVIN_MENUS_WIDGET_TITLE and admin/narvin_menus.php merges active language before define()'
+    );
 }
 
 // -------------------------------------------------------------------------
@@ -2056,7 +2165,13 @@ foreach ($langFiles as $lf) {
 }
 $assert($allLangsOk, 'All EN/ES admin extra_definitions and page language files exist and return non-empty translation arrays');
 
-$assert($allLangsOk, 'All EN/ES admin extra_definitions and page language files exist and return non-empty translation arrays');
+$adminJsSrc = is_file($adminJsFile) ? (string)file_get_contents($adminJsFile) : '';
+$assert(
+    preg_match("/function\s+populatePages\b.*?value:\s*''\s*,\s*textContent:\s*'--'.*?pageSelect\.value\s*=\s*''/s", $adminJsSrc) === 1
+    && preg_match("/pageSelect\.addEventListener\(\s*'change'\s*,.*?pageSelect\.value\s*!==\s*''/s", $adminJsSrc) === 1
+    && preg_match("/selectMenu\(\s*Number\(\s*savedMenu\.menu_id\s*\)\s*,\s*false\s*\)/s", $adminJsSrc) === 1,
+    'Admin JS zc_page picker uses placeholder option, guards empty change selection, and checks dirty state before switching to newly created menu'
+);
 
 // -------------------------------------------------------------------------
 // Part 5: Cartzilla8Template Menu Overrides & Header/Footer Integration
@@ -2668,6 +2783,187 @@ $assert(
     str_contains($cz8HeaderSrc, "'NOTIFY_NARVIN_MENU_RENDER'") && str_contains($cz8FooterSrc, "'NOTIFY_NARVIN_MENU_RENDER'"),
     'header_electronics.php and footer_electronics.php emit NOTIFY_NARVIN_MENU_RENDER'
 );
+
+// 5.4: categories_mega empty children, L2/L3 is_heading, megamenu active parent link, and no empty class=""
+$cz8EdgeRun = $runCz8Subprocess(<<<'PHP'
+$renderer = new \Zencart\Plugins\Catalog\NarvinMenus\Renderer\MenuRenderer(
+    $repo,
+    new \Zencart\Plugins\Catalog\NarvinMenus\Resolver\MenuTreeResolver($repo, $db),
+    \Zencart\Plugins\Catalog\NarvinMenus\Renderer\LayoutRegistry::getInstance()
+);
+
+// A) categories_mega with empty children (both clickable link and heading)
+$emptyCatMenuId = $repo->createMenu([
+    'slug' => 'cz8-empty-catmega',
+    'title' => 'Empty CatMega',
+    'default_layout' => 'navbar',
+    'status' => 1,
+]);
+$repo->saveTree($emptyCatMenuId, \Zencart\Plugins\Catalog\NarvinMenus\Schema\MenuSanitizer::sanitizeTree([
+    [
+        'target_type' => 'url',
+        'target_value' => '/categories',
+        'item_layout' => 'categories_mega',
+        'config' => ['open_new_tab' => true],
+        'descriptions' => [1 => ['label' => 'Empty Link Cat']],
+    ],
+    [
+        'target_type' => 'heading',
+        'item_layout' => 'categories_mega',
+        'descriptions' => [1 => ['label' => 'Empty Heading Cat']],
+    ],
+], ['auto', 'link', 'dropdown', 'megamenu', 'categories_mega'])['items']);
+
+// Make the first item active to verify aria-current="page"
+$emptyCatHtmlRes = $renderer->render('cz8-empty-catmega', 'navbar', [
+    'language_id' => 1,
+    'template_key' => 'cartzilla8',
+    'current_page_base' => 'index',
+    'area' => 'header_main',
+]);
+$emptyCatHtml = (string)($emptyCatHtmlRes['html'] ?? '');
+
+// Also render a direct partial call with explicit is_active=true on empty categories_mega link + L2/L3 headings + active megamenu parent
+ob_start();
+$narvinMenu = [
+    'menu' => ['menu_id' => 999, 'title' => 'Direct Edge Menu'],
+    'layout' => 'navbar',
+    'area' => '',
+    'css_class' => '',
+    'items' => [
+        [
+            'label' => 'Active Empty Cat',
+            'url' => '/all-categories',
+            'item_layout' => 'categories_mega',
+            'open_new_tab' => true,
+            'is_active' => true,
+            'is_heading' => false,
+            'children' => [],
+        ],
+        [
+            'label' => 'Heading Empty Cat',
+            'url' => '#',
+            'item_layout' => 'categories_mega',
+            'open_new_tab' => false,
+            'is_active' => false,
+            'is_heading' => true,
+            'children' => [],
+        ],
+    ],
+];
+require CZ8_TPL_FS_PATH . '/templates/menus/tpl_narvin_menus_navbar.php';
+$directEmptyCatHtml = (string)ob_get_clean();
+
+ob_start();
+$narvinMenu = [
+    'menu' => ['menu_id' => 1000, 'title' => 'Headings and Active Mega'],
+    'layout' => 'navbar',
+    'area' => 'header_main',
+    'css_class' => '',
+    'items' => [
+        [
+            'label' => 'Browse',
+            'url' => '/browse',
+            'item_layout' => 'categories_mega',
+            'is_heading' => false,
+            'is_active' => false,
+            'is_active_branch' => true,
+            'children' => [
+                [
+                    'label' => 'L2 Heading Group',
+                    'url' => '#',
+                    'is_heading' => true,
+                    'children' => [
+                        ['label' => 'L3 Heading Item', 'url' => '#', 'is_heading' => true, 'children' => []],
+                        ['label' => 'L3 Real Link', 'url' => '/l3-real', 'is_heading' => false, 'children' => []],
+                    ],
+                ],
+                [
+                    'label' => 'L2 Leaf Heading',
+                    'url' => '#',
+                    'is_heading' => true,
+                    'children' => [],
+                ],
+            ],
+        ],
+        [
+            'label' => 'Active Mega Parent',
+            'url' => '/mega-landing',
+            'item_layout' => 'megamenu',
+            'is_heading' => false,
+            'is_active' => true,
+            'is_active_branch' => true,
+            'children' => [
+                [
+                    'label' => 'Col 1',
+                    'url' => '/col1',
+                    'is_heading' => false,
+                    'children' => [
+                        ['label' => 'Sub 1', 'url' => '/sub1', 'is_heading' => false, 'children' => []],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'label' => 'Simple Dropdown',
+            'url' => '#',
+            'item_layout' => 'dropdown',
+            'is_heading' => false,
+            'children' => [
+                ['label' => 'Plain Child', 'url' => '/plain', 'css_class' => '', 'children' => []],
+            ],
+        ],
+    ],
+];
+require CZ8_TPL_FS_PATH . '/templates/menus/tpl_narvin_menus_navbar.php';
+$headingsMegaHtml = (string)ob_get_clean();
+
+echo json_encode([
+    'emptyCatHtml' => $emptyCatHtml,
+    'directEmptyCatHtml' => $directEmptyCatHtml,
+    'headingsMegaHtml' => $headingsMegaHtml,
+    'diagnostics' => $GLOBALS['__cz8_diagnostics'],
+]);
+PHP
+);
+
+$cz8Edge = $cz8EdgeRun['json'];
+$assert(is_array($cz8Edge), 'Cartzilla8 navbar edge cases subprocess returned valid JSON');
+if (is_array($cz8Edge)) {
+    $emptyCatHtml = (string)($cz8Edge['emptyCatHtml'] ?? '');
+    $directEmptyCatHtml = (string)($cz8Edge['directEmptyCatHtml'] ?? '');
+    $headingsMegaHtml = (string)($cz8Edge['headingsMegaHtml'] ?? '');
+
+    $assert(
+        $emptyCatHtml !== ''
+        && !str_contains($emptyCatHtml, 'data-bs-toggle="dropdown"')
+        && !str_contains($emptyCatHtml, 'data-bs-toggle="collapse"')
+        && !str_contains($emptyCatHtml, 'aria-controls=')
+        && !str_contains($emptyCatHtml, 'class="dropdown')
+        && str_contains($emptyCatHtml, 'href="/categories"')
+        && str_contains($emptyCatHtml, 'Empty Heading Cat'),
+        'categories_mega with empty children renders zero dropdown/collapse toggles or dangling aria-controls'
+    );
+
+    $assert(
+        !str_contains($directEmptyCatHtml, 'data-bs-toggle="dropdown"')
+        && !str_contains($directEmptyCatHtml, 'data-bs-toggle="collapse"')
+        && !str_contains($directEmptyCatHtml, 'aria-controls=')
+        && preg_match('/<a\b[^>]*class="nav-link[^"]*"[^>]*href="\/all-categories"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*aria-current="page"/s', $directEmptyCatHtml) === 1
+        && preg_match('/<span\b[^>]*class="nav-link disabled[^"]*"[^>]*>.*?Heading Empty Cat/s', $directEmptyCatHtml) === 1,
+        'categories_mega with empty children preserves open_new_tab/aria-current on links and renders nav-link disabled for headings'
+    );
+
+    $assert(
+        !str_contains($headingsMegaHtml, 'class=""')
+        && !str_contains($headingsMegaHtml, 'L2 Leaf Heading</a>')
+        && preg_match('/<h6 class="dropdown-header[^"]*">.*?L3 Heading Item/s', $headingsMegaHtml) === 1
+        && preg_match('/<a class="fw-semibold text-decoration-none d-inline-flex align-items-center active" href="\/mega-landing"/s', $headingsMegaHtml) === 1,
+        'Cartzilla8 navbar honors L2/L3 is_heading in categories_mega, adds active class on megamenu parent link, and omits empty class=""'
+    );
+
+    $assert(($cz8Edge['diagnostics'] ?? ['err']) === [], 'Zero E_ALL diagnostics in Cartzilla8 navbar edge case checks');
+}
 
 $assert($phpDiagnostics === [], 'Zero PHP E_ALL diagnostics: ' . implode(' | ', $phpDiagnostics));
 echo "Total failures: {$failures}\n";
