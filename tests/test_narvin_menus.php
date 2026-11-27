@@ -2056,6 +2056,607 @@ foreach ($langFiles as $lf) {
 }
 $assert($allLangsOk, 'All EN/ES admin extra_definitions and page language files exist and return non-empty translation arrays');
 
+$assert($allLangsOk, 'All EN/ES admin extra_definitions and page language files exist and return non-empty translation arrays');
+
+// -------------------------------------------------------------------------
+// Part 5: Cartzilla8Template Menu Overrides & Header/Footer Integration
+// -------------------------------------------------------------------------
+$cz8Root = dirname(__DIR__) . '/custom/zc_plugins/Cartzilla8Template/v0.1.0';
+$cz8TplDir = $cz8Root . '/catalog/includes/templates/cartzilla8';
+$cz8MenuFiles = [
+    'navbar' => $cz8TplDir . '/templates/menus/tpl_narvin_menus_navbar.php',
+    'footer_columns' => $cz8TplDir . '/templates/menus/tpl_narvin_menus_footer_columns.php',
+    'list' => $cz8TplDir . '/templates/menus/tpl_narvin_menus_list.php',
+    'inline' => $cz8TplDir . '/templates/menus/tpl_narvin_menus_inline.php',
+];
+
+$allCz8MenuFilesExist = true;
+foreach ($cz8MenuFiles as $layoutKey => $filePath) {
+    if (!is_file($filePath)) {
+        $allCz8MenuFilesExist = false;
+        $assert(false, "Cartzilla8 override tpl_narvin_menus_{$layoutKey}.php exists");
+    } else {
+        $assert(true, "Cartzilla8 override tpl_narvin_menus_{$layoutKey}.php exists");
+    }
+}
+
+$runCz8Subprocess = static function (string $bodyPhp) use ($pluginRoot, $cz8Root, $cz8TplDir): array {
+    $code = <<<'PHP'
+namespace Zencart\ResourceLoaders {
+    class TemplateResolver
+    {
+        public function getTemplateInheritanceChain(string $templateKey): array
+        {
+            return $templateKey === 'cartzilla8' ? ['cartzilla8', 'template_default'] : [$templateKey];
+        }
+
+        public function getTemplateFilesystemPath(string $templateKey): ?string
+        {
+            if ($templateKey === 'cartzilla8') {
+                return CZ8_TPL_FS_PATH;
+            }
+            return null;
+        }
+    }
+}
+
+namespace {
+    error_reporting(E_ALL);
+    $GLOBALS['__cz8_diagnostics'] = [];
+    set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+        $GLOBALS['__cz8_diagnostics'][] = sprintf('[%d] %s (%s:%d)', $severity, $message, basename($file), $line);
+        return true;
+    });
+
+    define('IS_ADMIN_FLAG', false);
+    define('IS_AJAX_REQUEST', false);
+    define('DB_PREFIX', '');
+    define('DEFAULT_LANGUAGE', 'en');
+    define('DIR_FS_CATALOG', dirname(CZ8_TPL_FS_PATH, 8) . '/zencart/');
+    define('DIR_WS_CATALOG', '/');
+    define('DIR_WS_IMAGES', 'images/');
+    define('DIR_WS_TEMPLATE', 'includes/templates/cartzilla8/');
+    define('CHARSET', 'utf-8');
+
+    define('FILENAME_DEFAULT', 'index');
+    define('FILENAME_EZPAGES', 'page');
+    define('FILENAME_SEARCH_RESULT', 'search_result');
+    define('FILENAME_ACCOUNT', 'account');
+    define('FILENAME_ACCOUNT_HISTORY', 'account_history');
+    define('FILENAME_LOGOFF', 'logoff');
+    define('FILENAME_LOGIN', 'login');
+    define('FILENAME_SHOPPING_CART', 'shopping_cart');
+    define('FILENAME_CHECKOUT_SHIPPING', 'checkout_shipping');
+    define('FILENAME_PRODUCTS_NEW', 'products_new');
+    define('FILENAME_SPECIALS', 'specials');
+    define('FILENAME_FEATURED_PRODUCTS', 'featured_products');
+    define('FILENAME_PRODUCTS_ALL', 'products_all');
+    define('FILENAME_CONTACT_US', 'contact_us');
+    define('FILENAME_SHIPPING', 'shippinginfo');
+    define('FILENAME_PRIVACY', 'privacy');
+    define('FILENAME_CONDITIONS', 'conditions');
+    define('FILENAME_SITE_MAP', 'site_map');
+
+    define('TABLE_LANGUAGES', 'languages');
+    define('TABLE_CONFIGURATION', 'configuration');
+    define('TABLE_CONFIGURATION_GROUP', 'configuration_group');
+    define('TABLE_PLUGIN_CONTROL', 'plugin_control');
+    define('TABLE_CATEGORIES', 'categories');
+    define('TABLE_CATEGORIES_DESCRIPTION', 'categories_description');
+    define('TABLE_EZPAGES', 'ezpages');
+    define('TABLE_EZPAGES_CONTENT', 'ezpages_content');
+    define('TABLE_NARVIN_PB_LAYOUTS', 'narvin_pb_layouts');
+
+    function zen_output_string_protected(?string $string): string
+    {
+        return htmlspecialchars((string)$string, ENT_COMPAT, 'UTF-8', false);
+    }
+
+    function zen_href_link(
+        string $page = '',
+        string $parameters = '',
+        string $connection = 'NONSSL',
+        bool $add_session_id = true,
+        bool $search_engine_safe = true,
+        bool $static = false,
+        bool $use_dir_ws_catalog = true
+    ): string {
+        $url = 'index.php?main_page=' . rawurlencode($page);
+        $params = ltrim($parameters, '?&');
+        if ($params !== '') {
+            $url .= '&amp;' . str_replace('&', '&amp;', $params);
+        }
+        return $url;
+    }
+
+    function zen_config(string $key, mixed $default = ''): mixed
+    {
+        return match ($key) {
+            'STORE_NAME' => 'Narvin Test Store',
+            'STORE_STATUS' => '0',
+            default => $default,
+        };
+    }
+
+    $GLOBALS['mockLoggedIn'] = false;
+    $GLOBALS['mockGuestCheckout'] = false;
+    function zen_is_logged_in(): bool { return !empty($GLOBALS['mockLoggedIn']); }
+    function zen_in_guest_checkout(): bool { return !empty($GLOBALS['mockGuestCheckout']); }
+    function zen_register_admin_page(string $a, string $b, string $c, string $d, string $e, string $f, int $g): void {}
+    function zen_deregister_admin_pages(array $a): void {}
+
+    class MockResultSet implements IteratorAggregate
+    {
+        public bool $EOF;
+        public array $fields = [];
+        private int $index = 0;
+        public function __construct(private array $rows = [])
+        {
+            $this->EOF = ($rows === []);
+            if (!$this->EOF) $this->fields = $rows[0];
+        }
+        public function MoveNext(): void
+        {
+            $this->index++;
+            if ($this->index >= count($this->rows)) { $this->EOF = true; $this->fields = []; }
+            else { $this->fields = $this->rows[$this->index]; }
+        }
+        public function getIterator(): Traversable { return new ArrayIterator($this->rows); }
+    }
+
+    class queryFactory
+    {
+        public int $error_number = 0;
+        public string $error_text = '';
+        public bool $dieOnErrors = false;
+        private int $nextMenuId = 1;
+        private int $nextItemId = 1;
+        private int $lastInsertId = 0;
+        public array $languages = [
+            ['languages_id' => 1, 'code' => 'en', 'name' => 'English', 'directory' => 'english', 'sort_order' => 1],
+            ['languages_id' => 2, 'code' => 'es', 'name' => 'Español', 'directory' => 'spanish', 'sort_order' => 2],
+        ];
+        public array $menus = [];
+        public array $menuItems = [];
+        public array $menuItemDescriptions = [];
+        public array $categories = [
+            ['categories_id' => 12, 'parent_id' => 0, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => 'cats/comp.jpg'],
+            ['categories_id' => 15, 'parent_id' => 0, 'sort_order' => 2, 'categories_status' => 1, 'categories_image' => 'cats/phone.jpg'],
+            ['categories_id' => 21, 'parent_id' => 12, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
+            ['categories_id' => 31, 'parent_id' => 21, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
+        ];
+        public array $categoriesDescriptions = [
+            ['categories_id' => 12, 'language_id' => 1, 'categories_name' => 'Computers'],
+            ['categories_id' => 12, 'language_id' => 2, 'categories_name' => 'Ordenadores'],
+            ['categories_id' => 15, 'language_id' => 1, 'categories_name' => 'Smartphones'],
+            ['categories_id' => 15, 'language_id' => 2, 'categories_name' => 'Teléfonos'],
+            ['categories_id' => 21, 'language_id' => 1, 'categories_name' => 'Laptops'],
+            ['categories_id' => 21, 'language_id' => 2, 'categories_name' => 'Portátiles'],
+            ['categories_id' => 31, 'language_id' => 1, 'categories_name' => 'Ultrabooks'],
+        ];
+        public int $categorySqlCount = 0;
+
+        public function bindVars(string $sql, string $param, mixed $val, string $type): string
+        {
+            if ($type === 'integer') return str_replace($param, (string)(int)$val, $sql);
+            return str_replace($param, "'" . addslashes((string)$val) . "'", $sql);
+        }
+        public function insert_ID(): int { return $this->lastInsertId; }
+        public function Execute(string $sql, int|string|bool|null $limit = null): MockResultSet
+        {
+            $s = trim($sql);
+            if (preg_match('/\bFROM\s+' . preg_quote(TABLE_LANGUAGES, '/') . '\b/i', $s) === 1) {
+                if (preg_match("/code\s*=\s*'([^']+)'/i", $s, $m)) {
+                    foreach ($this->languages as $l) if ($l['code'] === $m[1]) return new MockResultSet([$l]);
+                    return new MockResultSet([]);
+                }
+                return new MockResultSet($this->languages);
+            }
+            if (defined('TABLE_NARVIN_MENU_ITEM_DESCRIPTIONS') && str_contains($s, TABLE_NARVIN_MENU_ITEM_DESCRIPTIONS)) {
+                if (stripos($s, 'SELECT') === 0 && preg_match('/menu_id\s*=\s*(\d+)/i', $s, $m)) {
+                    $mid = (int)$m[1]; $ids = [];
+                    foreach ($this->menuItems as $it) if ((int)$it['menu_id'] === $mid) $ids[(int)$it['item_id']] = true;
+                    return new MockResultSet(array_values(array_filter($this->menuItemDescriptions, fn($d)=>isset($ids[(int)$d['item_id']]))));
+                }
+            }
+            if (defined('TABLE_NARVIN_MENU_ITEMS') && str_contains($s, TABLE_NARVIN_MENU_ITEMS)) {
+                if (stripos($s, 'SELECT') === 0 && preg_match('/menu_id\s*=\s*(\d+)/i', $s, $m)) {
+                    $mid = (int)$m[1];
+                    $rows = array_values(array_filter($this->menuItems, fn($i)=>(int)$i['menu_id'] === $mid));
+                    usort($rows, fn($a,$b)=>[(int)$a['parent_id'],(int)$a['sort_order'],(int)$a['item_id']]<=>[(int)$b['parent_id'],(int)$b['sort_order'],(int)$b['item_id']]);
+                    return new MockResultSet($rows);
+                }
+            }
+            if (defined('TABLE_NARVIN_MENUS') && str_contains($s, TABLE_NARVIN_MENUS)) {
+                if (stripos($s, 'SELECT') === 0) {
+                    if (preg_match("/slug\s*=\s*'([^']+)'/i", $s, $m)) {
+                        foreach ($this->menus as $mn) if ($mn['slug'] === $m[1]) return new MockResultSet([$mn]);
+                        return new MockResultSet([]);
+                    }
+                    if (preg_match('/menu_id\s*=\s*(\d+)/i', $s, $m)) {
+                        $id = (int)$m[1];
+                        return isset($this->menus[$id]) ? new MockResultSet([$this->menus[$id]]) : new MockResultSet([]);
+                    }
+                    return new MockResultSet(array_values($this->menus));
+                }
+            }
+            if (str_contains($s, TABLE_CATEGORIES) && stripos($s, 'SELECT') === 0) {
+                $this->categorySqlCount++;
+                $langIds = [];
+                if (preg_match('/language_id\s+IN\s*\(([^)]+)\)/i', $s, $m)) {
+                    $langIds = array_map('intval', explode(',', $m[1]));
+                } elseif (preg_match('/language_id\s*=\s*(\d+)/i', $s, $m)) {
+                    $langIds = [(int)$m[1]];
+                }
+                $rows = [];
+                foreach ($this->categories as $c) {
+                    if ((int)$c['categories_status'] !== 1) continue;
+                    foreach ($this->categoriesDescriptions as $cd) {
+                        if ((int)$cd['categories_id'] !== (int)$c['categories_id']) continue;
+                        if ($langIds !== [] && !in_array((int)$cd['language_id'], $langIds, true)) continue;
+                        $rows[] = array_merge($c, $cd);
+                    }
+                }
+                return new MockResultSet($rows);
+            }
+            return new MockResultSet([]);
+        }
+        public function perform(string $table, array $data, string $action = 'INSERT', string $where = ''): void
+        {
+            $row = []; foreach ($data as $f) $row[$f['fieldName']] = $f['value'];
+            if (defined('TABLE_NARVIN_MENUS') && $table === TABLE_NARVIN_MENUS) {
+                if (strtoupper($action) === 'INSERT') { $id = $this->nextMenuId++; $this->lastInsertId = $id; $row['menu_id'] = $id; $this->menus[$id] = $row; }
+                elseif (strtoupper($action) === 'UPDATE' && preg_match('/menu_id\s*=\s*(\d+)/i', $where, $m)) { $id = (int)$m[1]; if (isset($this->menus[$id])) $this->menus[$id] = array_merge($this->menus[$id], $row); }
+            } elseif (defined('TABLE_NARVIN_MENU_ITEMS') && $table === TABLE_NARVIN_MENU_ITEMS && strtoupper($action) === 'INSERT') {
+                $id = $this->nextItemId++; $this->lastInsertId = $id; $row['item_id'] = $id; $this->menuItems[$id] = $row;
+            } elseif (defined('TABLE_NARVIN_MENU_ITEM_DESCRIPTIONS') && $table === TABLE_NARVIN_MENU_ITEM_DESCRIPTIONS && strtoupper($action) === 'INSERT') {
+                $this->menuItemDescriptions[] = $row;
+            }
+        }
+    }
+
+    class MockErrorContainer { public function addError(int $c, string $m, bool $s, string $p): void {} }
+
+    $GLOBALS['zco_notifier'] = new class {
+        public array $listeners = [];
+        public function attach(object $observer, array $events): void { foreach ($events as $e) $this->listeners[$e][] = $observer; }
+        public function resetListeners(): void { $this->listeners = []; }
+        public function notify(string $eventID, mixed $param1 = [], mixed &$param2 = null, mixed &$param3 = null): void {
+            $method = 'notify_' . strtolower($eventID);
+            foreach ($this->listeners[$eventID] ?? [] as $obs) {
+                if (method_exists($obs, $method)) $obs->$method($this, $eventID, $param1, $param2, $param3);
+                elseif (method_exists($obs, 'update')) $obs->update($this, $eventID, $param1, $param2, $param3);
+            }
+        }
+    };
+    $zco_notifier = $GLOBALS['zco_notifier'];
+
+    class base {
+        public function attach(object $observer, array $events): void { $GLOBALS['zco_notifier']->attach($observer, $events); }
+    }
+}
+PHP;
+
+    $setupNamespace = <<<'PHP'
+namespace Zencart\PluginSupport {
+    class ScriptedInstaller {
+        public function __construct(protected mixed $dbConn, protected mixed $errorContainer) {}
+        protected function executeInstall() { return true; }
+        protected function executeInstallerSelectQuery(string $sql, ?int $limit = null): mixed { return $this->dbConn->Execute($sql, $limit); }
+        protected function executeInstallerSql(string $sql): bool { $this->dbConn->Execute($sql); return true; }
+        protected function executeInstallerDbPerform(string $table, array $data, string $action = 'INSERT', string $where = ''): bool { $this->dbConn->perform($table, $data, $action, $where); return true; }
+    }
+}
+namespace Zencart\Traits {
+    trait InteractsWithPlugins {
+        protected ?string $pluginManagerInstalledVersionDirectory = null;
+        protected function detectZcPluginDetails(string $dir): void { $this->pluginManagerInstalledVersionDirectory = dirname($dir, 3); }
+        protected function linkCatalogStylesheet(string $f, ?string $p): bool { return true; }
+        protected function linkCatalogJscript(string $f, ?string $p = null): bool { return true; }
+    }
+}
+namespace {
+PHP;
+
+    $fullCode = str_replace(
+        "define('DIR_FS_CATALOG',",
+        "define('CZ8_TPL_FS_PATH', " . var_export($cz8TplDir, true) . ");\n    define('DIR_FS_CATALOG',",
+        $code
+    ) . "\n"
+        . $setupNamespace . "\n"
+        . 'require_once ' . var_export($pluginRoot . '/database_tables.php', true) . ";\n"
+        . 'require_once ' . var_export($pluginRoot . '/filenames.php', true) . ";\n"
+        . 'require_once ' . var_export($pluginRoot . '/Installer/languages/english/main.php', true) . ";\n"
+        . 'require_once ' . var_export($pluginRoot . '/Installer/ScriptedInstaller.php', true) . ";\n"
+        . 'require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Schema/MenuSanitizer.php', true) . ";\n"
+        . 'require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Database/MenuRepository.php', true) . ";\n"
+        . 'require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Renderer/LayoutRegistry.php', true) . ";\n"
+        . 'require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Resolver/MenuTreeResolver.php', true) . ";\n"
+        . 'require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Renderer/MenuRenderer.php', true) . ";\n"
+        . 'require_once ' . var_export($pluginRoot . '/catalog/includes/classes/observers/auto.NarvinMenus.php', true) . ";\n"
+        . 'require_once ' . var_export($cz8Root . '/catalog/includes/classes/Config/ThemeConfig.php', true) . ";\n"
+        . 'require_once ' . var_export($cz8Root . '/catalog/includes/classes/Shipping/ShippingProgress.php', true) . ";\n"
+        . "\$db = new queryFactory();\n"
+        . "\$GLOBALS['db'] = \$db;\n"
+        . "\$GLOBALS['template_dir'] = 'cartzilla8';\n"
+        . "\$current_page_base = 'index';\n"
+        . "\$this_is_home_page = true;\n"
+        . "\$_SESSION = ['languages_id' => 1, 'languages_code' => 'en', 'currency' => 'USD'];\n"
+        . "\$installer = new class(\$db, new MockErrorContainer()) extends \\ScriptedInstaller { public function run(): void { \$this->executeInstall(); } };\n"
+        . "\$installer->run();\n"
+        . "\$repo = new \\Zencart\\Plugins\\Catalog\\NarvinMenus\\Database\\MenuRepository(\$db);\n"
+        . "\$observer = new zcObserverNarvinMenus();\n"
+        . $bodyPhp . "\n"
+        . "}\n";
+
+    $out = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($fullCode) . ' 2>&1');
+    return ['raw' => $out, 'json' => json_decode($out, true)];
+};
+
+// 5.1: test_cartzilla8_header_renders_narvin_menus_and_falls_back_when_absent
+$headerRun = $runCz8Subprocess(<<<'PHP'
+$cz8HeaderPartial = CZ8_TPL_FS_PATH . '/partials/headers/header_electronics.php';
+
+// A) Active header menu rendered via Cartzilla8 navbar override
+\Zencart\Plugins\Catalog\NarvinMenus\Resolver\MenuTreeResolver::resetCache();
+$db->categorySqlCount = 0;
+ob_start();
+require $cz8HeaderPartial;
+$activeHtml = (string)ob_get_clean();
+$activeCatSqlCount = $db->categorySqlCount;
+
+// B) Disabled system header menu (status = 0) -> RF-2: NO hardcoded links, NO fallback category query
+$headerMenu = $repo->findBySlug('header');
+$repo->updateMenu((int)$headerMenu['menu_id'], ['status' => 0]);
+\Zencart\Plugins\Catalog\NarvinMenus\Resolver\MenuTreeResolver::resetCache();
+$db->categorySqlCount = 0;
+ob_start();
+require $cz8HeaderPartial;
+$disabledHtml = (string)ob_get_clean();
+$disabledCatSqlCount = $db->categorySqlCount;
+
+// C) NarvinMenus absent ($slotItems === []) -> falls back cleanly
+$GLOBALS['zco_notifier']->resetListeners();
+$db->categorySqlCount = 0;
+ob_start();
+require $cz8HeaderPartial;
+$fallbackHtml = (string)ob_get_clean();
+$fallbackCatSqlCount = $db->categorySqlCount;
+
+echo json_encode([
+    'activeHtml' => $activeHtml,
+    'activeCatSqlCount' => $activeCatSqlCount,
+    'disabledHtml' => $disabledHtml,
+    'disabledCatSqlCount' => $disabledCatSqlCount,
+    'fallbackHtml' => $fallbackHtml,
+    'fallbackCatSqlCount' => $fallbackCatSqlCount,
+    'diagnostics' => $GLOBALS['__cz8_diagnostics'],
+]);
+PHP
+);
+
+$hd = $headerRun['json'];
+$assert(is_array($hd), 'Cartzilla8 header integration subprocess returned valid JSON');
+if (is_array($hd)) {
+    $activeHtml = (string)($hd['activeHtml'] ?? '');
+    $disabledHtml = (string)($hd['disabledHtml'] ?? '');
+    $fallbackHtml = (string)($hd['fallbackHtml'] ?? '');
+
+    $assert(
+        str_contains($activeHtml, 'ci-grid')
+        && str_contains($activeHtml, 'Categories')
+        && str_contains($activeHtml, 'Computers')
+        && str_contains($activeHtml, 'Laptops')
+        && str_contains($activeHtml, 'Ultrabooks')
+        && str_contains($activeHtml, 'New Arrivals')
+        && substr_count($activeHtml, 'Specials') === 1
+        && substr_count($activeHtml, 'All Products') === 1
+        && !str_contains($activeHtml, '#cz8CategoriesOffcanvas')
+        && !str_contains($activeHtml, 'narvin-menus-navbar')
+        && !str_contains($activeHtml, '&amp;amp;')
+        && ($hd['activeCatSqlCount'] ?? -1) === 1,
+        'Active header renders Cartzilla8 categories_mega + seeded links without duplicate fallback nav or extra category DB query'
+    );
+
+    preg_match_all('/\bid="([^"]+)"/', $activeHtml, $hdrIdMatches);
+    $hdrIds = $hdrIdMatches[1] ?? [];
+    $assert(
+        count($hdrIds) > 0 && count($hdrIds) === count(array_unique($hdrIds)),
+        'Header HTML rendered with Cartzilla8 navbar override has unique DOM id attributes'
+    );
+
+    $assert(
+        !str_contains($disabledHtml, 'New Arrivals')
+        && !str_contains($disabledHtml, 'Specials')
+        && !str_contains($disabledHtml, 'All Products')
+        && !str_contains($disabledHtml, 'Categories')
+        && ($hd['disabledCatSqlCount'] ?? -1) === 0,
+        'Disabled system header menu (status=0) renders zero hardcoded nav links and skips fallback category query (RF-2)'
+    );
+
+    $assert(
+        str_contains($fallbackHtml, '#cz8CategoriesOffcanvas')
+        && str_contains($fallbackHtml, 'New Arrivals')
+        && str_contains($fallbackHtml, 'Specials')
+        && str_contains($fallbackHtml, 'Computers')
+        && ($hd['fallbackCatSqlCount'] ?? 0) === 1,
+        'Absent NarvinMenus falls back cleanly to standalone Cartzilla8 Categories offcanvas and default nav links'
+    );
+
+    $assert(($hd['diagnostics'] ?? ['err']) === [], 'Zero E_ALL diagnostics in header integration');
+}
+
+// 5.2: test_cartzilla8_footer_renders_dynamic_columns_and_honors_admin_layout_switch
+$footerRun = $runCz8Subprocess(<<<'PHP'
+$cz8FooterPartial = CZ8_TPL_FS_PATH . '/partials/footers/footer_electronics.php';
+
+// A) Guest view with default footer_columns
+$GLOBALS['mockLoggedIn'] = false;
+$GLOBALS['mockGuestCheckout'] = false;
+\Zencart\Plugins\Catalog\NarvinMenus\Resolver\MenuTreeResolver::resetCache();
+$db->categorySqlCount = 0;
+ob_start();
+require $cz8FooterPartial;
+$guestHtml = (string)ob_get_clean();
+$guestCatSqlCount = $db->categorySqlCount;
+
+// B) Logged-in view with default footer_columns + NOTIFY_NARVIN_FOOTER_EXTRAS
+$GLOBALS['mockLoggedIn'] = true;
+$GLOBALS['mockGuestCheckout'] = false;
+$extrasObs = new class {
+    public function notify_notify_narvin_footer_extras(mixed $c, string $e, array $ctx, array &$slot): void {
+        $slot['test_extra'] = '<div class="cz8-extra-badge">Trust Badge</div>';
+    }
+};
+$GLOBALS['zco_notifier']->attach($extrasObs, ['NOTIFY_NARVIN_FOOTER_EXTRAS']);
+ob_start();
+require $cz8FooterPartial;
+$loggedHtml = (string)ob_get_clean();
+$GLOBALS['mockLoggedIn'] = false;
+
+// C) Switch footer default_layout to 'list' in MenuRepository (footer_electronics passes layout => '')
+$footerMenu = $repo->findBySlug('footer');
+$repo->updateMenu((int)$footerMenu['menu_id'], ['default_layout' => 'list']);
+\Zencart\Plugins\Catalog\NarvinMenus\Database\MenuRepository::resetCache();
+ob_start();
+require $cz8FooterPartial;
+$listHtml = (string)ob_get_clean();
+
+// D) Switch footer default_layout to 'inline'
+$repo->updateMenu((int)$footerMenu['menu_id'], ['default_layout' => 'inline']);
+\Zencart\Plugins\Catalog\NarvinMenus\Database\MenuRepository::resetCache();
+ob_start();
+require $cz8FooterPartial;
+$inlineHtml = (string)ob_get_clean();
+
+// E) Disabled footer menu (status = 0) -> RF-2: no fallback columns
+$repo->updateMenu((int)$footerMenu['menu_id'], ['status' => 0]);
+\Zencart\Plugins\Catalog\NarvinMenus\Database\MenuRepository::resetCache();
+$db->categorySqlCount = 0;
+ob_start();
+require $cz8FooterPartial;
+$disabledFooterHtml = (string)ob_get_clean();
+$disabledFooterCatSql = $db->categorySqlCount;
+
+// F) NarvinMenus absent ($slotItems === []) -> falls back to static 3 columns
+$GLOBALS['zco_notifier']->resetListeners();
+$db->categorySqlCount = 0;
+ob_start();
+require $cz8FooterPartial;
+$fallbackFooterHtml = (string)ob_get_clean();
+$fallbackFooterCatSql = $db->categorySqlCount;
+
+echo json_encode([
+    'guestHtml' => $guestHtml,
+    'guestCatSqlCount' => $guestCatSqlCount,
+    'loggedHtml' => $loggedHtml,
+    'listHtml' => $listHtml,
+    'inlineHtml' => $inlineHtml,
+    'disabledFooterHtml' => $disabledFooterHtml,
+    'disabledFooterCatSql' => $disabledFooterCatSql,
+    'fallbackFooterHtml' => $fallbackFooterHtml,
+    'fallbackFooterCatSql' => $fallbackFooterCatSql,
+    'diagnostics' => $GLOBALS['__cz8_diagnostics'],
+]);
+PHP
+);
+
+$ft = $footerRun['json'];
+$assert(is_array($ft), 'Cartzilla8 footer integration subprocess returned valid JSON');
+if (is_array($ft)) {
+    $guestHtml = (string)($ft['guestHtml'] ?? '');
+    $loggedHtml = (string)($ft['loggedHtml'] ?? '');
+    $listHtml = (string)($ft['listHtml'] ?? '');
+    $inlineHtml = (string)($ft['inlineHtml'] ?? '');
+    $disabledFooterHtml = (string)($ft['disabledFooterHtml'] ?? '');
+    $fallbackFooterHtml = (string)($ft['fallbackFooterHtml'] ?? '');
+
+    $assert(
+        str_contains($guestHtml, 'id="footerLinks"')
+        && str_contains($guestHtml, 'row-cols-sm-3')
+        && str_contains($guestHtml, 'Shop')
+        && str_contains($guestHtml, 'Account')
+        && str_contains($guestHtml, 'Information')
+        && str_contains($guestHtml, 'Sign In')
+        && !str_contains($guestHtml, 'My Account')
+        && !str_contains($guestHtml, 'Order History')
+        && !str_contains($guestHtml, 'narvin-menus-footer-columns')
+        && !str_contains($guestHtml, '&amp;amp;')
+        && ($ft['guestCatSqlCount'] ?? -1) === 1,
+        'Footer renders Cartzilla8 #footerLinks accordion with 3 columns, guest visibility, and skips fallback category query'
+    );
+
+    $assert(
+        str_contains($loggedHtml, 'My Account')
+        && str_contains($loggedHtml, 'Order History')
+        && !str_contains($loggedHtml, 'Sign In')
+        && str_contains($loggedHtml, 'Trust Badge'),
+        'Footer respects logged_in visibility and renders NOTIFY_NARVIN_FOOTER_EXTRAS'
+    );
+
+    $assert(
+        !str_contains($listHtml, 'id="footerLinks"')
+        && str_contains($listHtml, 'nav flex-column')
+        && str_contains($listHtml, 'Shop')
+        && !str_contains($listHtml, 'narvin-menus-list'),
+        'Switching footer default_layout to list renders Cartzilla8 list override directly'
+    );
+
+    $assert(
+        !str_contains($inlineHtml, 'id="footerLinks"')
+        && str_contains($inlineHtml, 'flex-wrap')
+        && str_contains($inlineHtml, 'Shop')
+        && !str_contains($inlineHtml, 'narvin-menus-inline'),
+        'Switching footer default_layout to inline renders Cartzilla8 inline override directly'
+    );
+
+    $assert(
+        !str_contains($disabledFooterHtml, 'id="footerLinks"')
+        && !str_contains($disabledFooterHtml, 'Shipping &amp; Returns')
+        && !str_contains($disabledFooterHtml, 'Privacy Notice')
+        && str_contains($disabledFooterHtml, 'Narvin Test Store')
+        && ($ft['disabledFooterCatSql'] ?? -1) === 0,
+        'Disabled system footer menu (status=0) hides link columns instead of reverting to hardcoded fallback (RF-2)'
+    );
+
+    $assert(
+        str_contains($fallbackFooterHtml, 'Shipping &amp; Returns')
+        && str_contains($fallbackFooterHtml, 'Privacy Notice')
+        && str_contains($fallbackFooterHtml, 'Computers')
+        && ($ft['fallbackFooterCatSql'] ?? 0) === 1,
+        'Absent NarvinMenus falls back cleanly to static 3-column footer'
+    );
+
+    $assert(($ft['diagnostics'] ?? ['err']) === [], 'Zero E_ALL diagnostics in footer integration');
+}
+
+// 5.3: Static decoupling & hygiene check on Cartzilla8Template menu files
+$cz8HeaderSrc = (string)file_get_contents($cz8TplDir . '/partials/headers/header_electronics.php');
+$cz8FooterSrc = (string)file_get_contents($cz8TplDir . '/partials/footers/footer_electronics.php');
+$cz8CheckFiles = array_merge($cz8MenuFiles, ['header' => $cz8TplDir . '/partials/headers/header_electronics.php', 'footer' => $cz8TplDir . '/partials/footers/footer_electronics.php']);
+$decoupledOk = true;
+foreach ($cz8CheckFiles as $k => $path) {
+    if (!is_file($path)) {
+        $decoupledOk = false;
+        continue;
+    }
+    $src = (string)file_get_contents($path);
+    if (
+        str_contains($src, 'NarvinMenus')
+        || str_contains($src, 'assets/img/')
+        || str_contains($src, 'template_default')
+        || preg_match('/innerHTML|outerHTML|insertAdjacentHTML|\balert\s*\(|\bconfirm\s*\(/i', $src) === 1
+    ) {
+        $decoupledOk = false;
+        $assert(false, "Cartzilla8 file {$k} violates decoupling or hygiene constraints");
+    }
+}
+$assert($decoupledOk, 'Cartzilla8 menu overrides and header/footer have zero NarvinMenus class/namespace coupling, assets/img/, template_default, or unsafe JS');
+$assert(
+    str_contains($cz8HeaderSrc, "'NOTIFY_NARVIN_MENU_RENDER'") && str_contains($cz8FooterSrc, "'NOTIFY_NARVIN_MENU_RENDER'"),
+    'header_electronics.php and footer_electronics.php emit NOTIFY_NARVIN_MENU_RENDER'
+);
+
 $assert($phpDiagnostics === [], 'Zero PHP E_ALL diagnostics: ' . implode(' | ', $phpDiagnostics));
 echo "Total failures: {$failures}\n";
 exit($failures > 0 ? 1 : 0);
