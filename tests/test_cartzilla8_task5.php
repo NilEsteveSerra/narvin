@@ -1099,6 +1099,69 @@ $assert(
     'template_settings.php defaults PRODUCT_LISTING_COLUMNS_PER_ROW and PRODUCT_LISTING_MULTIPLE_ADD_TO_CART to 0 for card grid listings'
 );
 
+// 3g. Regression check: common/tpl_main_page.php collapses listing sidebar when column_left.php renders no visible sideboxes
+if (!defined('FILENAME_CHECKOUT_SHIPPING')) {
+    define('FILENAME_CHECKOUT_SHIPPING', 'checkout_shipping');
+}
+file_put_contents($mockModDir . '/column_left.php', '<?php echo $GLOBALS["__mock_column_left_html"] ?? "";');
+file_put_contents($mockModDir . '/footer.php', '<?php');
+file_put_contents($mockModDir . '/main_body_stub.php', '<?php echo "<div class=\"" . (empty($cz8ShowFilterSidebar) ? "centerColumn container" : "centerColumn") . "\">Listing Body</div>";');
+$savedMainPageState = [
+    'current_page_base' => $current_page_base,
+    'category_depth' => $category_depth ?? null,
+    'body_code' => $body_code ?? null,
+    'flag_disable_left' => $flag_disable_left ?? null,
+    'flag_disable_header' => $flag_disable_header ?? null,
+    'flag_disable_footer' => $flag_disable_footer ?? null,
+    'breadcrumb_status' => $tplSetting->DEFINE_BREADCRUMB_STATUS ?? null,
+    'col_left_status' => $tplSetting->COLUMN_LEFT_STATUS ?? null,
+];
+$current_page_base = 'index';
+$category_depth = 'products';
+$body_code = $mockModDir . '/main_body_stub.php';
+$flag_disable_left = false;
+$flag_disable_header = true;
+$flag_disable_footer = true;
+$tplSetting->DEFINE_BREADCRUMB_STATUS = '0';
+$tplSetting->COLUMN_LEFT_STATUS = 1;
+
+foreach (['empty' => '', 'comment-only' => "<!-- bof left -->\n  <!-- eof left -->"] as $colState => $colOutput) {
+    $GLOBALS['__mock_column_left_html'] = $colOutput;
+    ob_start();
+    require $tplRoot . '/common/tpl_main_page.php';
+    $mainHtml = (string)ob_get_clean();
+    $assert(
+        $cz8ShowFilterSidebar === false
+        && !str_contains($mainHtml, 'id="shopFilters"')
+        && !str_contains($mainHtml, '<aside class="col-lg-3">')
+        && str_contains($mainHtml, 'class="centerColumn container">Listing Body</div>'),
+        "tpl_main_page.php collapses to full-width container when column_left.php output is {$colState}"
+    );
+}
+
+$GLOBALS['__mock_column_left_html'] = '<div class="cz8-filter-box" id="categories">Categories</div>';
+ob_start();
+require $tplRoot . '/common/tpl_main_page.php';
+$mainWithSidebarHtml = (string)ob_get_clean();
+$assert(
+    $cz8ShowFilterSidebar === true
+    && str_contains($mainWithSidebarHtml, '<aside class="col-lg-3">')
+    && str_contains($mainWithSidebarHtml, 'id="shopFilters"')
+    && str_contains($mainWithSidebarHtml, '<div class="col-lg-9">')
+    && substr_count($mainWithSidebarHtml, 'id="categories"') === 1,
+    'tpl_main_page.php renders 3+9 sidebar layout once when column_left.php outputs active sidebox HTML'
+);
+
+$current_page_base = $savedMainPageState['current_page_base'];
+$category_depth = $savedMainPageState['category_depth'];
+$body_code = $savedMainPageState['body_code'];
+$flag_disable_left = $savedMainPageState['flag_disable_left'];
+$flag_disable_header = $savedMainPageState['flag_disable_header'];
+$flag_disable_footer = $savedMainPageState['flag_disable_footer'];
+$tplSetting->DEFINE_BREADCRUMB_STATUS = $savedMainPageState['breadcrumb_status'];
+$tplSetting->COLUMN_LEFT_STATUS = $savedMainPageState['col_left_status'];
+unset($GLOBALS['__mock_column_left_html']);
+
 // 4. Verify zero PHP E_ALL notices/warnings/deprecations
 $assert($phpDiagnostics === [], 'Zero PHP E_ALL diagnostics during rendering: ' . implode(' | ', $phpDiagnostics));
 

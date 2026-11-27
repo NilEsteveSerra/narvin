@@ -1013,6 +1013,7 @@ $render = static function (string $file, array $vars = []) use ($templateDir): s
 foreach (['cart', 'shipping', 'payment', 'confirm', 'success'] as $step) {
     $html = $render($templateDir . '/partials/checkout_steps.php', ['cz8CheckoutStep' => $step]);
     $assertContains($html, 'Checkout progress', "checkout_steps renders nav for {$step}");
+    $assertContains($html, 'd-flex flex-row', "checkout_steps forces horizontal flex-row on <ol> for {$step}");
     if ($step !== 'success') {
         $assertContains($html, 'aria-current="step"', "checkout_steps sets aria-current for {$step}");
     } else {
