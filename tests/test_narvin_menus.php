@@ -2224,6 +2224,7 @@ namespace {
             ['categories_id' => 15, 'parent_id' => 0, 'sort_order' => 2, 'categories_status' => 1, 'categories_image' => 'cats/phone.jpg'],
             ['categories_id' => 21, 'parent_id' => 12, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
             ['categories_id' => 31, 'parent_id' => 21, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
+            ['categories_id' => 41, 'parent_id' => 15, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
         ];
         public array $categoriesDescriptions = [
             ['categories_id' => 12, 'language_id' => 1, 'categories_name' => 'Computers'],
@@ -2233,6 +2234,7 @@ namespace {
             ['categories_id' => 21, 'language_id' => 1, 'categories_name' => 'Laptops'],
             ['categories_id' => 21, 'language_id' => 2, 'categories_name' => 'Portátiles'],
             ['categories_id' => 31, 'language_id' => 1, 'categories_name' => 'Ultrabooks'],
+            ['categories_id' => 41, 'language_id' => 1, 'categories_name' => 'Android Phones'],
         ];
         public int $categorySqlCount = 0;
 
@@ -2463,6 +2465,16 @@ if (is_array($hd)) {
     $assert(
         count($hdrIds) > 0 && count($hdrIds) === count(array_unique($hdrIds)),
         'Header HTML rendered with Cartzilla8 navbar override has unique DOM id attributes'
+    );
+
+    // Desktop categories_mega L2 parent categories with subcategories (both L4 mega and L3 dropdown) must include clickable parent link inside flyout + role="button" on trigger
+    $hasCompTriggerRole = preg_match('/<a\b[^>]*href="[^"]*cPath=12"[^>]*role="button"[^>]*data-bs-toggle="dropdown"/s', $activeHtml) === 1;
+    $hasPhoneTriggerRole = preg_match('/<a\b[^>]*href="[^"]*cPath=15"[^>]*role="button"[^>]*data-bs-toggle="dropdown"/s', $activeHtml) === 1;
+    $hasCompFlyoutParentLink = preg_match('/<div class="dropdown-menu rounded-4 p-4"[^>]*aria-labelledby="[^"]*-l2-0"[^>]*>.*?<a\b(?![^>]*data-bs-toggle)[^>]*href="[^"]*cPath=12"[^>]*>\s*<span>Computers<\/span>/s', $activeHtml) === 1;
+    $hasPhoneFlyoutParentLink = preg_match('/<ul class="dropdown-menu p-3"[^>]*aria-labelledby="[^"]*-l2-1"[^>]*>\s*<li>\s*<a\b(?![^>]*data-bs-toggle)[^>]*href="[^"]*cPath=15"[^>]*>\s*<span>Smartphones<\/span>.*?dropdown-divider.*?Android Phones/s', $activeHtml) === 1;
+    $assert(
+        $hasCompTriggerRole && $hasPhoneTriggerRole && $hasCompFlyoutParentLink && $hasPhoneFlyoutParentLink,
+        'Desktop categories_mega L2 triggers have role="button" and both L4-mega and L3-only flyouts include clickable parent category links'
     );
 
     $assert(
