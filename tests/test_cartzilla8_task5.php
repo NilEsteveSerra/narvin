@@ -1087,6 +1087,18 @@ $endEvents = array_values(array_filter($strictNotifier->events, static fn (array
 $assert(count($endEvents) === 2 && $endEvents[1][2] === 'templates/tpl_index_default.php', 'NOTIFY_MAIN_TEMPLATE_VARS_END receives $body_code by reference without PHP 8 Fatal Error');
 $zco_notifier = $savedNotifier;
 
+// 3f. Verify template_settings.php defaults product listings to fluid card grid without legacy multi-add
+$loadedTplSettings = (static function (string $file): array {
+    $tpl_settings = [];
+    require $file;
+    return $tpl_settings;
+})($tplRoot . '/template_settings.php');
+$assert(
+    ($loadedTplSettings['PRODUCT_LISTING_COLUMNS_PER_ROW'] ?? null) === 0
+    && ($loadedTplSettings['PRODUCT_LISTING_MULTIPLE_ADD_TO_CART'] ?? null) === 0,
+    'template_settings.php defaults PRODUCT_LISTING_COLUMNS_PER_ROW and PRODUCT_LISTING_MULTIPLE_ADD_TO_CART to 0 for card grid listings'
+);
+
 // 4. Verify zero PHP E_ALL notices/warnings/deprecations
 $assert($phpDiagnostics === [], 'Zero PHP E_ALL diagnostics during rendering: ' . implode(' | ', $phpDiagnostics));
 
