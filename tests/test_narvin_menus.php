@@ -1641,6 +1641,421 @@ if (!is_file($widgetFile) || !is_file($widgetViewFile) || !is_file($adminObserve
     );
 }
 
+// -------------------------------------------------------------------------
+// Part 4.1: test_ajax_fail_closed_without_auth_post_or_csrf
+// -------------------------------------------------------------------------
+$ajaxClassFile = $pluginRoot . '/catalog/includes/classes/ajax/zcAjaxNarvinMenus.php';
+$sanitizerFile = $pluginRoot . '/admin/includes/extra_datafiles/narvin_menus_sanitizer.php';
+$adminPageFile = $pluginRoot . '/admin/narvin_menus.php';
+$adminCssFile = $pluginRoot . '/admin/includes/css/narvin_menus.css';
+$adminJsFile = $pluginRoot . '/admin/includes/javascript/narvin_menus.js';
+
+if (!is_file($ajaxClassFile)) {
+    $assert(false, 'zcAjaxNarvinMenus.php exists');
+} else {
+    $runAjaxSubprocess = static function (array $envOverrides, string $bodyPhp) use ($pluginRoot, $ajaxClassFile): array {
+        $bootstrapPrefix = <<<'PHP'
+error_reporting(E_ALL);
+define('DB_PREFIX', '');
+define('DEFAULT_LANGUAGE', 'en');
+define('FILENAME_DEFAULT', 'index');
+define('FILENAME_EZPAGES', 'page');
+define('TABLE_LANGUAGES', 'languages');
+define('TABLE_CATEGORIES', 'categories');
+define('TABLE_CATEGORIES_DESCRIPTION', 'categories_description');
+define('TABLE_EZPAGES', 'ezpages');
+define('TABLE_EZPAGES_CONTENT', 'ezpages_content');
+define('TABLE_NARVIN_PB_LAYOUTS', 'narvin_pb_layouts');
+class base { public function attach(object $o, array $e): void {} }
+class MockResultSet implements IteratorAggregate {
+    public bool $EOF; public array $fields = []; private int $index = 0;
+    public function __construct(private array $rows = []) { $this->EOF = ($rows === []); if (!$this->EOF) $this->fields = $rows[0]; }
+    public function MoveNext(): void { $this->index++; if ($this->index >= count($this->rows)) { $this->EOF = true; $this->fields = []; } else { $this->fields = $this->rows[$this->index]; } }
+    public function getIterator(): Traversable { return new ArrayIterator($this->rows); }
+}
+class queryFactory {
+    public int $error_number = 0; public string $error_text = ''; public bool $dieOnErrors = false;
+    private int $nextMenuId = 1; private int $nextItemId = 1; private int $lastInsertId = 0;
+    public array $languages = [['languages_id'=>1,'code'=>'en','name'=>'English','directory'=>'english','sort_order'=>1],['languages_id'=>2,'code'=>'es','name'=>'Español','directory'=>'spanish','sort_order'=>2]];
+    public array $menus = []; public array $menuItems = []; public array $menuItemDescriptions = [];
+    public array $categories = [['categories_id'=>12,'parent_id'=>0,'sort_order'=>1,'categories_status'=>1],['categories_id'=>21,'parent_id'=>12,'sort_order'=>1,'categories_status'=>1]];
+    public array $categoriesDescriptions = [['categories_id'=>12,'language_id'=>1,'categories_name'=>'Computers'],['categories_id'=>21,'language_id'=>1,'categories_name'=>'Laptops']];
+    public array $ezpages = [['pages_id'=>7,'toc_chapter'=>2,'status_visible'=>1]];
+    public array $ezpagesContent = [['pages_id'=>7,'languages_id'=>1,'pages_title'=>'Warranty Policy']];
+    public array $pbLayouts = [['layout_id'=>5,'layout_type'=>'landing','title'=>'Summer Promo','slug'=>'summer-promo','template_key'=>'','status'=>1]];
+    public array $boundQueries = [];
+    public function bindVars(string $sql, string $param, mixed $val, string $type): string {
+        $this->boundQueries[] = $sql;
+        if ($type === 'integer') return str_replace($param, (string)(int)$val, $sql);
+        return str_replace($param, "'" . addslashes((string)$val) . "'", $sql);
+    }
+    public function insert_ID(): int { return $this->lastInsertId; }
+    public function Execute(string $sql, int|string|bool|null $limit = null): MockResultSet {
+        $s = trim($sql);
+        if (preg_match('/\bFROM\s+' . preg_quote(TABLE_LANGUAGES, '/') . '\b/i', $s) === 1) {
+            if (preg_match("/code\s*=\s*'([^']+)'/i", $s, $m)) {
+                foreach ($this->languages as $l) if ($l['code'] === $m[1]) return new MockResultSet([$l]);
+                return new MockResultSet([]);
+            }
+            return new MockResultSet($this->languages);
+        }
+        if (defined('TABLE_NARVIN_MENU_ITEM_DESCRIPTIONS') && str_contains($s, TABLE_NARVIN_MENU_ITEM_DESCRIPTIONS)) {
+            if (stripos($s, 'SELECT') === 0 && preg_match('/menu_id\s*=\s*(\d+)/i', $s, $m)) {
+                $mid = (int)$m[1]; $ids = [];
+                foreach ($this->menuItems as $it) if ((int)$it['menu_id'] === $mid) $ids[(int)$it['item_id']] = true;
+                return new MockResultSet(array_values(array_filter($this->menuItemDescriptions, fn($d)=>isset($ids[(int)$d['item_id']]))));
+            }
+            if (stripos($s, 'DELETE') === 0 && preg_match('/item_id\s+IN\s*\(([^)]+)\)/i', $s, $m)) {
+                $ids = array_map('intval', explode(',', $m[1]));
+                $this->menuItemDescriptions = array_values(array_filter($this->menuItemDescriptions, fn($d)=>!in_array((int)$d['item_id'], $ids, true)));
+                return new MockResultSet([]);
+            }
+        }
+        if (defined('TABLE_NARVIN_MENU_ITEMS') && str_contains($s, TABLE_NARVIN_MENU_ITEMS)) {
+            if (stripos($s, 'SELECT') === 0 && preg_match('/menu_id\s*=\s*(\d+)/i', $s, $m)) {
+                $mid = (int)$m[1];
+                $rows = array_values(array_filter($this->menuItems, fn($i)=>(int)$i['menu_id'] === $mid));
+                usort($rows, fn($a,$b)=>[(int)$a['parent_id'],(int)$a['sort_order'],(int)$a['item_id']]<=>[(int)$b['parent_id'],(int)$b['sort_order'],(int)$b['item_id']]);
+                return new MockResultSet($rows);
+            }
+            if (stripos($s, 'DELETE') === 0 && preg_match('/menu_id\s*=\s*(\d+)/i', $s, $m)) {
+                $mid = (int)$m[1];
+                $this->menuItems = array_filter($this->menuItems, fn($i)=>(int)$i['menu_id'] !== $mid);
+                return new MockResultSet([]);
+            }
+        }
+        if (defined('TABLE_NARVIN_MENUS') && str_contains($s, TABLE_NARVIN_MENUS)) {
+            if (stripos($s, 'SELECT') === 0) {
+                if (preg_match("/slug\s*=\s*'([^']+)'/i", $s, $m)) {
+                    foreach ($this->menus as $mn) if ($mn['slug'] === $m[1]) return new MockResultSet([$mn]);
+                    return new MockResultSet([]);
+                }
+                if (preg_match('/menu_id\s*=\s*(\d+)/i', $s, $m)) {
+                    $id = (int)$m[1];
+                    return isset($this->menus[$id]) ? new MockResultSet([$this->menus[$id]]) : new MockResultSet([]);
+                }
+                $rows = array_values($this->menus);
+                usort($rows, fn($a,$b)=>[(int)$b['is_system'],(string)$a['title'],(int)$a['menu_id']]<=>[(int)$a['is_system'],(string)$b['title'],(int)$b['menu_id']]);
+                return new MockResultSet($rows);
+            }
+            if (stripos($s, 'DELETE') === 0 && preg_match('/menu_id\s*=\s*(\d+)/i', $s, $m)) {
+                unset($this->menus[(int)$m[1]]);
+                return new MockResultSet([]);
+            }
+        }
+        if (str_contains($s, TABLE_CATEGORIES)) {
+            $rows = [];
+            foreach ($this->categories as $c) {
+                foreach ($this->categoriesDescriptions as $cd) {
+                    if ((int)$cd['categories_id'] === (int)$c['categories_id']) $rows[] = array_merge($c, $cd);
+                }
+            }
+            return new MockResultSet($rows);
+        }
+        if (str_contains($s, TABLE_EZPAGES)) {
+            $rows = [];
+            foreach ($this->ezpages as $e) {
+                foreach ($this->ezpagesContent as $ec) {
+                    if ((int)$ec['pages_id'] === (int)$e['pages_id']) $rows[] = array_merge($e, $ec);
+                }
+            }
+            return new MockResultSet($rows);
+        }
+        if (str_contains($s, TABLE_NARVIN_PB_LAYOUTS)) {
+            return new MockResultSet($this->pbLayouts);
+        }
+        return new MockResultSet([]);
+    }
+    public function perform(string $table, array $data, string $action = 'INSERT', string $where = ''): void {
+        $row = []; foreach ($data as $f) $row[$f['fieldName']] = $f['value'];
+        if ($table === TABLE_NARVIN_MENUS) {
+            if (strtoupper($action) === 'INSERT') { $id = $this->nextMenuId++; $this->lastInsertId = $id; $row['menu_id'] = $id; $this->menus[$id] = $row; }
+            elseif (strtoupper($action) === 'UPDATE' && preg_match('/menu_id\s*=\s*(\d+)/i', $where, $m)) { $id = (int)$m[1]; if (isset($this->menus[$id])) $this->menus[$id] = array_merge($this->menus[$id], $row); }
+        } elseif ($table === TABLE_NARVIN_MENU_ITEMS && strtoupper($action) === 'INSERT') {
+            $id = $this->nextItemId++; $this->lastInsertId = $id; $row['item_id'] = $id; $this->menuItems[$id] = $row;
+        } elseif ($table === TABLE_NARVIN_MENU_ITEM_DESCRIPTIONS && strtoupper($action) === 'INSERT') {
+            $this->menuItemDescriptions[] = $row;
+        }
+    }
+}
+PHP;
+        $isAdminFlag = !empty($envOverrides['IS_ADMIN_FLAG']) ? 'true' : 'false';
+        $isAjaxFlag = array_key_exists('IS_AJAX_REQUEST', $envOverrides) ? ($envOverrides['IS_AJAX_REQUEST'] ? 'true' : 'false') : 'true';
+        $reqMethod = var_export($envOverrides['REQUEST_METHOD'] ?? 'POST', true);
+        $adminIdExpr = array_key_exists('admin_id', $envOverrides) ? var_export($envOverrides['admin_id'], true) : '1';
+        $csrfValid = !empty($envOverrides['csrf_valid']) ? 'true' : 'false';
+        $isSuperuser = !empty($envOverrides['is_superuser']) ? 'true' : 'false';
+        $checkPage = !empty($envOverrides['check_page']) ? 'true' : 'false';
+        $pwdValid = array_key_exists('pwd_valid', $envOverrides) ? ($envOverrides['pwd_valid'] ? 'true' : 'false') : 'true';
+
+        $code = $bootstrapPrefix
+            . "define('IS_ADMIN_FLAG', {$isAdminFlag});\n"
+            . "define('IS_AJAX_REQUEST', {$isAjaxFlag});\n"
+            . "\$_SERVER['REQUEST_METHOD'] = {$reqMethod};\n"
+            . "\$_SESSION = ['admin_id' => {$adminIdExpr}, 'languages_id' => 1];\n"
+            . "function zen_request_has_valid_csrf_token(): bool { return {$csrfValid}; }\n"
+            . "function zen_is_superuser(): bool { return {$isSuperuser}; }\n"
+            . "function check_page(string \$page, array \$params): bool { return {$checkPage}; }\n"
+            . "function zen_is_admin_password_session_valid(): bool { return {$pwdValid}; }\n"
+            . 'require_once ' . var_export($pluginRoot . '/database_tables.php', true) . ";\n"
+            . 'require_once ' . var_export($pluginRoot . '/filenames.php', true) . ";\n"
+            . 'require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Schema/MenuSanitizer.php', true) . ";\n"
+            . 'require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Database/MenuRepository.php', true) . ";\n"
+            . 'require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Renderer/LayoutRegistry.php', true) . ";\n"
+            . 'require_once ' . var_export($ajaxClassFile, true) . ";\n"
+            . "\$GLOBALS['db'] = new queryFactory();\n"
+            . "register_shutdown_function(static function (): void { echo \"\\n__HTTP_CODE:\" . (int)http_response_code(); });\n"
+            . $bodyPhp;
+
+        $out = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code) . ' 2>&1');
+        $httpCode = 0;
+        if (preg_match('/__HTTP_CODE:(\d+)/', $out, $m)) {
+            $httpCode = (int)$m[1];
+            $out = trim((string)preg_replace('/__HTTP_CODE:\d+/', '', $out));
+        }
+        return ['code' => $httpCode, 'raw' => $out, 'json' => json_decode($out, true)];
+    };
+
+    // Fail-closed matrix across all ALLOWED_METHODS
+    $authScenarios = [
+        'missing IS_ADMIN_FLAG' => ['IS_ADMIN_FLAG' => false, 'REQUEST_METHOD' => 'POST', 'admin_id' => 1, 'csrf_valid' => true, 'is_superuser' => true, 'check_page' => true],
+        'missing admin_id' => ['IS_ADMIN_FLAG' => true, 'REQUEST_METHOD' => 'POST', 'admin_id' => 0, 'csrf_valid' => true, 'is_superuser' => true, 'check_page' => true],
+        'GET method' => ['IS_ADMIN_FLAG' => true, 'REQUEST_METHOD' => 'GET', 'admin_id' => 1, 'csrf_valid' => true, 'is_superuser' => true, 'check_page' => true],
+        'invalid CSRF token' => ['IS_ADMIN_FLAG' => true, 'REQUEST_METHOD' => 'POST', 'admin_id' => 1, 'csrf_valid' => false, 'is_superuser' => true, 'check_page' => true],
+        'unauthorized admin user' => ['IS_ADMIN_FLAG' => true, 'REQUEST_METHOD' => 'POST', 'admin_id' => 1, 'csrf_valid' => true, 'is_superuser' => false, 'check_page' => false],
+        'invalid admin password session' => ['IS_ADMIN_FLAG' => true, 'REQUEST_METHOD' => 'POST', 'admin_id' => 1, 'csrf_valid' => true, 'is_superuser' => true, 'check_page' => true, 'pwd_valid' => false],
+    ];
+
+    foreach ($authScenarios as $scenarioLabel => $env) {
+        $res = $runAjaxSubprocess($env, '$ajax = new zcAjaxNarvinMenus(); echo json_encode($ajax->listMenus());');
+        $assert(
+            $res['code'] === 403 && is_array($res['json']) && ($res['json']['ok'] ?? true) === false,
+            "zcAjaxNarvinMenus fails closed with HTTP 403 JSON on {$scenarioLabel}"
+        );
+    }
+
+    // Also verify every method in ALLOWED_METHODS enforces assertAdminAuthorized()
+    $methodsCheck = $runAjaxSubprocess(
+        ['IS_ADMIN_FLAG' => true, 'REQUEST_METHOD' => 'POST', 'admin_id' => 1, 'csrf_valid' => true, 'is_superuser' => false, 'check_page' => false],
+        '$ref = new ReflectionClass(zcAjaxNarvinMenus::class); $expected = ["listMenus","getMenu","saveMenu","deleteMenu","saveTree","getPickerData"]; echo json_encode(["allowed" => zcAjaxNarvinMenus::ALLOWED_METHODS === $expected]);'
+    );
+    $assert(
+        is_array($methodsCheck['json']) && ($methodsCheck['json']['allowed'] ?? false) === true,
+        'zcAjaxNarvinMenus::ALLOWED_METHODS matches exact 6-method contract'
+    );
+
+    foreach (['getMenu', 'saveMenu', 'deleteMenu', 'saveTree', 'getPickerData'] as $guardedMethod) {
+        $res = $runAjaxSubprocess(
+            ['IS_ADMIN_FLAG' => true, 'REQUEST_METHOD' => 'POST', 'admin_id' => 1, 'csrf_valid' => false, 'is_superuser' => true, 'check_page' => true],
+            '$ajax = new zcAjaxNarvinMenus(); echo json_encode($ajax->' . $guardedMethod . '());'
+        );
+        $assert(
+            $res['code'] === 403 && is_array($res['json']) && ($res['json']['ok'] ?? true) === false,
+            "zcAjaxNarvinMenus::{$guardedMethod} rejects invalid CSRF with HTTP 403"
+        );
+    }
+
+    // ---------------------------------------------------------------------
+    // Part 4.2: test_ajax_save_menu_save_tree_and_system_menu_protection
+    // ---------------------------------------------------------------------
+    $functionalBody = <<<'PHP'
+$db = $GLOBALS['db'];
+$now = date('Y-m-d H:i:s');
+$repo = new \Zencart\Plugins\Catalog\NarvinMenus\Database\MenuRepository($db);
+$headerId = $repo->createMenu(['slug' => 'header', 'title' => 'Header Navigation', 'default_layout' => 'navbar', 'is_system' => 1, 'status' => 1]);
+$footerId = $repo->createMenu(['slug' => 'footer', 'title' => 'Footer Navigation', 'default_layout' => 'footer_columns', 'is_system' => 1, 'status' => 1]);
+
+$ajax = new zcAjaxNarvinMenus();
+
+$listRes = $ajax->listMenus();
+
+// Attempt to delete system header & footer menus -> rejected
+$_POST = ['menu_id' => (string)$headerId];
+$delHeader = $ajax->deleteMenu();
+$_POST = ['menu_id' => (string)$footerId];
+$delFooter = $ajax->deleteMenu();
+
+// Attempt to rename system header & footer slugs -> rejected
+$_POST = ['menu_id' => (string)$headerId, 'slug' => 'renamed-header', 'title' => 'Header Navigation', 'default_layout' => 'navbar', 'status' => '1'];
+$renHeader = $ajax->saveMenu();
+$_POST = ['menu_id' => (string)$footerId, 'slug' => 'renamed-footer', 'title' => 'Footer Navigation', 'default_layout' => 'footer_columns', 'status' => '1'];
+$renFooter = $ajax->saveMenu();
+
+// Update system header title without changing slug -> allowed
+$_POST = ['menu_id' => (string)$headerId, 'slug' => 'header', 'title' => 'Main Header', 'default_layout' => 'navbar', 'status' => '1'];
+$updHeader = $ajax->saveMenu();
+
+// Create custom menu
+$_POST = ['menu_id' => '0', 'slug' => 'promo-nav', 'title' => 'Promo Nav', 'default_layout' => 'inline', 'status' => '1'];
+$createCustom = $ajax->saveMenu();
+$customId = (int)($createCustom['menu']['menu_id'] ?? 0);
+
+// Reject duplicate slug
+$_POST = ['menu_id' => '0', 'slug' => 'promo-nav', 'title' => 'Duplicate', 'default_layout' => 'list', 'status' => '1'];
+$dupCustom = $ajax->saveMenu();
+
+// saveTree with multi-language descriptions, category config, and visibility
+$treePayload = [
+    [
+        'target_type' => 'category',
+        'target_value' => 'all',
+        'item_layout' => 'categories_mega',
+        'visibility' => 'all',
+        'config' => ['include_subcategories' => true, 'max_depth' => 3, 'show_images' => true, 'max_items' => 10, 'icon' => 'grid'],
+        'descriptions' => [1 => ['label' => 'Shop Categories', 'badge_text' => 'Hot'], 2 => ['label' => 'Categorías', 'badge_text' => 'Nuevo']],
+    ],
+    [
+        'target_type' => 'zc_page',
+        'target_value' => 'account',
+        'item_layout' => 'link',
+        'visibility' => 'logged_in',
+        'descriptions' => [1 => ['label' => 'Account'], 2 => ['label' => 'Mi cuenta']],
+    ],
+];
+$_POST = ['menu_id' => (string)$customId, 'nm_tree_json' => json_encode($treePayload)];
+$saveTreeRes = $ajax->saveTree();
+
+// Reject unsafe javascript: URL in saveTree
+$_POST = ['menu_id' => (string)$customId, 'nm_tree_json' => json_encode([['target_type' => 'url', 'target_value' => 'javascript:alert(1)', 'descriptions' => [1 => ['label' => 'XSS']]]])];
+$badUrlTree = $ajax->saveTree();
+
+// getMenu
+$_POST = ['menu_id' => (string)$customId];
+$getCustom = $ajax->getMenu();
+
+// getPickerData
+$_POST = ['language_id' => '1'];
+$picker = $ajax->getPickerData();
+
+// delete custom menu
+$_POST = ['menu_id' => (string)$customId];
+$delCustom = $ajax->deleteMenu();
+
+echo json_encode([
+    'listRes' => $listRes,
+    'delHeader' => $delHeader,
+    'delFooter' => $delFooter,
+    'renHeader' => $renHeader,
+    'renFooter' => $renFooter,
+    'updHeader' => $updHeader,
+    'createCustom' => $createCustom,
+    'dupCustom' => $dupCustom,
+    'saveTreeRes' => $saveTreeRes,
+    'badUrlTree' => $badUrlTree,
+    'getCustom' => $getCustom,
+    'picker' => $picker,
+    'delCustom' => $delCustom,
+    'boundQueryCount' => count($db->boundQueries),
+]);
+PHP;
+
+    $funcRun = $runAjaxSubprocess(
+        ['IS_ADMIN_FLAG' => true, 'REQUEST_METHOD' => 'POST', 'admin_id' => 1, 'csrf_valid' => true, 'is_superuser' => false, 'check_page' => true],
+        $functionalBody
+    );
+    $fx = $funcRun['json'];
+    $assert(is_array($fx), 'zcAjaxNarvinMenus functional suite returned valid JSON');
+    if (is_array($fx)) {
+        $assert(
+            ($fx['listRes']['ok'] ?? false) === true && count($fx['listRes']['menus'] ?? []) === 2 && !empty($fx['listRes']['layouts']['menu']) && !empty($fx['listRes']['layouts']['item']),
+            'listMenus returns seeded menus and LayoutRegistry menu/item layouts'
+        );
+        $assert(
+            ($fx['delHeader']['ok'] ?? true) === false && ($fx['delFooter']['ok'] ?? true) === false,
+            'deleteMenu rejects deleting system header and footer menus'
+        );
+        $assert(
+            ($fx['renHeader']['ok'] ?? true) === false && ($fx['renFooter']['ok'] ?? true) === false,
+            'saveMenu rejects renaming system header and footer slugs'
+        );
+        $assert(
+            ($fx['updHeader']['ok'] ?? false) === true && ($fx['updHeader']['menu']['slug'] ?? '') === 'header' && ($fx['updHeader']['menu']['title'] ?? '') === 'Main Header',
+            'saveMenu allows updating system menu title while keeping slug protected'
+        );
+        $assert(
+            ($fx['createCustom']['ok'] ?? false) === true && ($fx['createCustom']['menu']['slug'] ?? '') === 'promo-nav' && ($fx['dupCustom']['ok'] ?? true) === false,
+            'saveMenu creates custom menu and rejects duplicate slug'
+        );
+        $assert(
+            ($fx['saveTreeRes']['ok'] ?? false) === true
+            && ($fx['badUrlTree']['ok'] ?? true) === false
+            && ($fx['getCustom']['ok'] ?? false) === true
+            && count($fx['getCustom']['tree'] ?? []) === 2
+            && ($fx['getCustom']['tree'][0]['descriptions'][2]['label'] ?? '') === 'Categorías'
+            && ($fx['getCustom']['tree'][0]['config']['max_depth'] ?? 0) === 3
+            && ($fx['getCustom']['tree'][1]['visibility'] ?? '') === 'logged_in',
+            'saveTree persists EN/ES descriptions, category config, and visibility while rejecting unsafe URLs'
+        );
+        $assert(
+            ($fx['picker']['ok'] ?? false) === true
+            && !empty($fx['picker']['zc_pages'])
+            && count($fx['picker']['categories'] ?? []) === 2
+            && ($fx['picker']['ezpages'][0]['title'] ?? '') === 'Warranty Policy'
+            && ($fx['picker']['pb_pages'][0]['slug'] ?? '') === 'summer-promo'
+            && ($fx['boundQueryCount'] ?? 0) >= 3,
+            'getPickerData returns ZC pages, categories, EZ-Pages, and PageBuilder landings using bound queries'
+        );
+        $assert(
+            ($fx['delCustom']['ok'] ?? false) === true,
+            'deleteMenu deletes non-system custom menu'
+        );
+    }
+}
+
+// -------------------------------------------------------------------------
+// Part 4.3: test_admin_js_zero_unsafe_dom_sinks
+// -------------------------------------------------------------------------
+$catalogJsFile = $pluginRoot . '/catalog/includes/templates/default/jscript/narvin_menus.js';
+$unsafePattern = '/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\balert\s*\(|\bconfirm\s*\(|\bprompt\s*\(/i';
+foreach (['admin' => $adminJsFile, 'catalog' => $catalogJsFile] as $jsLabel => $jsPath) {
+    $exists = is_file($jsPath);
+    $content = $exists ? (string)file_get_contents($jsPath) : '';
+    $assert(
+        $exists && $content !== '' && preg_match($unsafePattern, $content) !== 1,
+        "{$jsLabel} narvin_menus.js exists and has zero innerHTML/outerHTML/insertAdjacentHTML/document.write/alert/confirm/prompt"
+    );
+}
+
+$sanitizerContent = is_file($sanitizerFile) ? (string)file_get_contents($sanitizerFile) : '';
+$assert(
+    $sanitizerContent !== ''
+    && str_contains($sanitizerContent, "'nm_tree_json'")
+    && str_contains($sanitizerContent, "'NULL_ACTION'")
+    && str_contains($sanitizerContent, "'ajax'")
+    && str_contains($sanitizerContent, "'narvin_menus'"),
+    'narvin_menus_sanitizer.php registers AdminRequestSanitizer NULL_ACTION strictly for nm_tree_json on ajax/narvin_menus'
+);
+
+$adminPageContent = is_file($adminPageFile) ? (string)file_get_contents($adminPageFile) : '';
+$assert(
+    $adminPageContent !== ''
+    && str_contains($adminPageContent, 'nm-bootstrap-data')
+    && str_contains($adminPageContent, 'JSON_HEX_TAG')
+    && str_contains($adminPageContent, 'zen_output_string_protected(')
+    && str_contains($adminPageContent, '<dialog'),
+    'admin/narvin_menus.php outputs hardened nm-bootstrap-data JSON, escapes HTML via zen_output_string_protected, and uses native <dialog>'
+);
+
+$langFiles = [
+    $pluginRoot . '/admin/includes/languages/english/extra_definitions/lang.narvin_menus.php',
+    $pluginRoot . '/admin/includes/languages/spanish/extra_definitions/lang.narvin_menus.php',
+    $pluginRoot . '/admin/includes/languages/english/lang.narvin_menus.php',
+    $pluginRoot . '/admin/includes/languages/spanish/lang.narvin_menus.php',
+];
+$allLangsOk = true;
+foreach ($langFiles as $lf) {
+    if (!is_file($lf)) {
+        $allLangsOk = false;
+        break;
+    }
+    $loaded = require $lf;
+    if (!is_array($loaded) || $loaded === []) {
+        $allLangsOk = false;
+        break;
+    }
+}
+$assert($allLangsOk, 'All EN/ES admin extra_definitions and page language files exist and return non-empty translation arrays');
+
 $assert($phpDiagnostics === [], 'Zero PHP E_ALL diagnostics: ' . implode(' | ', $phpDiagnostics));
 echo "Total failures: {$failures}\n";
 exit($failures > 0 ? 1 : 0);
