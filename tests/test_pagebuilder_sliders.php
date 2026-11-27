@@ -230,6 +230,32 @@ namespace {
     $assert(str_contains($compiledCss, "@media (max-width: 991.98px) {\n  [data-npb-id=\"npb_slider_box\"] { --npb-slide-height: 50vh; }\n  [data-npb-id=\"npb_regular_box\"] { height: 240px; }\n}"), 'CssCompiler emits tablet media query height rules');
     $assert(str_contains($compiledCss, "@media (max-width: 767.98px) {\n  [data-npb-id=\"npb_slider_box\"] { --npb-slide-height: auto; }\n  [data-npb-id=\"npb_regular_box\"] { height: 180px; }\n}"), 'CssCompiler emits mobile media query height rules');
 
+    // 2b. CssCompiler scopes parent row gap to direct .npb-col children via --npb-parent-gap so nested column gaps do not shadow it
+    $rowGapCss = \Zencart\Plugins\Catalog\NarvinPageBuilder\Schema\CssCompiler::compileTree([
+        'nodes' => [
+            [
+                'id' => 'npb_sec_row',
+                'node_type' => 'container',
+                'style' => ['layout' => ['direction' => 'row', 'gap' => '24px']],
+                'children' => [
+                    [
+                        'id' => 'npb_col_a',
+                        'node_type' => 'container',
+                        'style' => ['layout' => ['direction' => 'column', 'gap' => '12px']],
+                        'children' => [],
+                    ],
+                ],
+            ],
+        ],
+    ]);
+    $assert(
+        str_contains($rowGapCss, '[data-npb-id="npb_sec_row"] > .npb-col { --npb-parent-gap: 24px; }')
+        && str_contains($rowGapCss, '[data-npb-id="npb_sec_row"] { gap: 24px; }')
+        && str_contains($rowGapCss, '[data-npb-id="npb_col_a"] { gap: 12px; }')
+        && !str_contains($rowGapCss, '--npb-gap:'),
+        'CssCompiler scopes row gap via --npb-parent-gap without shadowing nested column gaps'
+    );
+
     // -------------------------------------------------------------------------
     // 3. PageBuilderRenderer: 2-column row (Col 1: 3-image Container Slider, Col 2: Fixed Heading/Text/Button)
     // -------------------------------------------------------------------------

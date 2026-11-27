@@ -126,8 +126,10 @@ class CssCompiler
             $decls[] = ($isSlider ? '--npb-slide-height: ' : 'height: ') . $layout['height_desktop'];
         }
         if (!empty($layout['gap'])) {
-            $decls[] = '--npb-gap: ' . $layout['gap'];
             $decls[] = 'gap: ' . $layout['gap'];
+            if (($layout['direction'] ?? 'column') === 'row' && !$isSlider) {
+                $desktopRules[] = $selector . ' > .npb-col { --npb-parent-gap: ' . $layout['gap'] . '; }';
+            }
         }
         if (!empty($layout['justify'])) {
             $decls[] = 'justify-content: ' . $layout['justify'];
