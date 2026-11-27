@@ -833,6 +833,40 @@ namespace {
         'admin/cartzilla8_theme.php prefixes color POST field names with cz8_color_'
     );
 
+    // Verify cz8_deal_countdown compact variant renders tighter spacing and smaller heading on storefront
+    $dealCompactHtml = $dealWidget->render([
+        'id' => 'node_deal_compact',
+        'node_type' => 'widget',
+        'widget_type' => 'cz8_deal_countdown',
+        'variant' => 'compact',
+        'settings' => [
+            'title' => 'Compact Deals',
+            'source' => 'specials',
+            'limit' => 4,
+        ],
+    ], ['template_key' => 'cartzilla8', 'language_id' => 1]);
+    $assert(
+        str_contains($dealCompactHtml, 'h4 mb-0') && str_contains($dealCompactHtml, 'pb-2 mb-3') && str_contains($dealCompactHtml, 'g-3'),
+        'cz8_deal_countdown compact variant uses tighter header and grid spacing'
+    );
+    $assert(
+        str_contains($dealHtml, 'h3 mb-0') && str_contains($dealHtml, 'pb-3 mb-4') && str_contains($dealHtml, 'g-4'),
+        'cz8_deal_countdown electronics variant preserves default heading and grid spacing'
+    );
+
+    // Verify Page Builder admin JS has dedicated cz8_deal_countdown canvas renderer separated from banner_countdown
+    $pbAdminJs = (string)file_get_contents($pbPluginRoot . '/admin/includes/javascript/narvin_page_builder.js');
+    $assert(
+        !str_contains($pbAdminJs, "node.widget_type === 'banner_countdown' || node.widget_type === 'cz8_deal_countdown'")
+        && str_contains($pbAdminJs, "node.widget_type === 'cz8_deal_countdown'")
+        && str_contains($pbAdminJs, 'npb-w-deal-section')
+        && str_contains($pbAdminJs, 'npb-w-deal-countdown')
+        && str_contains($pbAdminJs, 'view_all_label')
+        && str_contains($pbAdminJs, 'show_price')
+        && str_contains($pbAdminJs, 'show_add_to_cart'),
+        'Page Builder admin JS renders dedicated countdown header + product grid canvas preview for cz8_deal_countdown'
+    );
+
     echo "\nTotal failures: {$failures}\n";
     exit($failures === 0 ? 0 : 1);
 }
