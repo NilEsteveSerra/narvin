@@ -1,6 +1,8 @@
 # Capa Privada de Zen Cart (`custom/`)
 
-Aquí viven tu **plantilla privada** y tus **plugins privados** fuera del repositorio público `zencart/`, dentro del repositorio privado `Narvin/`.
+Aquí viven tu **plantilla privada** y tus **plugins privados** fuera del repositorio público `zencart/`:
+- `custom/zc_plugins/` es un repositorio privado independiente (`https://github.com/NilEsteveSerra/plugins-zencart.git`), ignorado en el `.gitignore` del repositorio plataforma (`https://github.com/NilEsteveSerra/narvin.git`).
+- El resto de `custom/` (`templates/`, docs y contratos) vive en `narvin.git`.
 
 ## Estructura recomendada
 

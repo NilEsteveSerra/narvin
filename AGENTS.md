@@ -4,8 +4,9 @@ Guidance for AI coding agents working in `/Volumes/ExternalOffice/Projectes/Narv
 
 ## 1. Repository Boundaries (Critical)
 
-- **Narvin root (`Narvin/`)** is the **private** platform repository (Docker infrastructure, private plugins/templates, and microservices).
+- **Narvin root (`Narvin/`)** is the **private** platform repository (`NilEsteveSerra/narvin` — Docker infrastructure, private templates/docs, and microservices).
 - **`zencart/`** is an **independent public fork** (`NilEsteveSerra/zencart` — branches `master`, `production`, `development`) ignored by Narvin's `.gitignore`.
+- **`custom/zc_plugins/`** is an **independent private repository** (`NilEsteveSerra/plugins-zencart`) ignored by Narvin's `.gitignore`. Commit and push plugin changes inside `custom/zc_plugins/`.
 - **NEVER** put private plugins, private templates, secrets, or Narvin infrastructure inside `zencart/`.
 - **NEVER** delete `zencart/zc_install/` or rename `zencart/admin/` in Git:
   - In **dev**, `zencart/includes/configure.php` (gitignored) sets `ADMIN_BLOCK_WARNING_OVERRIDE = 'true'` so `/admin/` works without deleting `zc_install/`.
@@ -16,7 +17,7 @@ Guidance for AI coding agents working in `/Volumes/ExternalOffice/Projectes/Narv
 All private Zen Cart extensions live under `custom/` (detailed in `custom/README.md`):
 
 - **Plugins & Encapsulated Templates (recommended for Zen Cart 3.0):**
-  - Path: `custom/zc_plugins/<PluginKey>/<version>/` (with `manifest.php`, `catalog/`, `admin/`, following `zencart/zc_plugins/ResponsiveClassicPlugin`).
+  - Path: `custom/zc_plugins/<PluginKey>/<version>/` (tracked in `NilEsteveSerra/plugins-zencart`, cloned at `custom/zc_plugins/`, with `manifest.php`, `catalog/`, `admin/`, following `zencart/zc_plugins/ResponsiveClassicPlugin`).
   - Example: `custom/zc_plugins/NarvinTheme/v1.0.0/` or `custom/zc_plugins/NarvinManticore/v1.0.0/`.
   - **Versioning & Changelogs (`custom/AGENTS.md`):** Follow `custom/AGENTS.md` and the `versioning-zc-plugins` skill (`custom/.agents/skills/versioning-zc-plugins/SKILL.md`) whenever creating or modifying plugins under `custom/zc_plugins/`.
 - **Classic Templates (only if not using `zc_plugins`):**

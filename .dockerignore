@@ -1,5 +1,6 @@
 .git
 **/.git
+custom/zc_plugins/.gitignore
 .superpowers
 .env
 .DS_Store

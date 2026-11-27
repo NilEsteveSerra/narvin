@@ -1,6 +1,7 @@
 zencart/
 !infra/zencart/
 !infra/zencart/**
+custom/zc_plugins/
 .env
 secrets/*.txt
 secrets/*.pem

@@ -23,6 +23,7 @@ Before creating or modifying any storefront template or storefront plugin under 
 
 ## 3. Repository & Docker Rules
 
+- `custom/zc_plugins/` is tracked in its own independent Git repository (`https://github.com/NilEsteveSerra/plugins-zencart.git`) and ignored by the parent `Narvin/` repository. Make plugin commits inside `custom/zc_plugins/`.
 - **Never** write private plugins, templates, secrets, or changelogs inside `zencart/` (keep `git -C zencart status -sb` clean).
 - When adding a **new** plugin key under `custom/zc_plugins/<PluginKey>/`, add an individual bind mount in `compose.dev.yaml` under `services.zencart.volumes`:
   ```yaml
