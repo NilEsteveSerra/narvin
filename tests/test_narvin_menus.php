@@ -514,6 +514,62 @@ if (!class_exists('Zencart\PluginSupport\ScriptedInstaller')) {
     ');
 }
 
+if (!class_exists('base')) {
+    class base
+    {
+        /** @param list<string> $events */
+        public function attach(object $observer, array $events): void
+        {
+            $GLOBALS['zco_notifier']->attach($observer, $events);
+        }
+    }
+}
+
+$GLOBALS['mockNarvinMenusInstalled'] = true;
+$GLOBALS['linkedCatalogAssets'] = [];
+if (!trait_exists('Zencart\Traits\InteractsWithPlugins')) {
+    eval('
+        namespace Zencart\Traits;
+        trait InteractsWithPlugins {
+            protected bool $isAZcPlugin = false;
+            protected string $zcPluginDirName = "";
+            protected string $zcPluginVersionDir = "";
+            protected string $zcPluginPath = "";
+            protected string $zcPluginContext = "";
+            protected ?string $pluginManagerInstalledVersionDirectory = null;
+            protected string $zcPluginCatalogPath = "";
+            protected string $zcPluginAdminPath = "";
+            protected string $zcPluginInstallerPath = "";
+
+            protected function detectZcPluginDetails(string $dir): void
+            {
+                if (empty($GLOBALS["mockNarvinMenusInstalled"])) {
+                    $this->pluginManagerInstalledVersionDirectory = null;
+                    return;
+                }
+                $this->isAZcPlugin = true;
+                $this->zcPluginDirName = "NarvinMenus";
+                $this->zcPluginVersionDir = "v0.1.0";
+                $this->zcPluginContext = "catalog";
+                $this->pluginManagerInstalledVersionDirectory = dirname($dir, 3);
+                $this->zcPluginCatalogPath = "zc_plugins/NarvinMenus/v0.1.0/catalog/";
+            }
+
+            protected function linkCatalogStylesheet(string $filename, ?string $currentPage): bool
+            {
+                $GLOBALS["linkedCatalogAssets"][] = "css:" . $filename;
+                return true;
+            }
+
+            protected function linkCatalogJscript(string $filename, ?string $currentPage = null): bool
+            {
+                $GLOBALS["linkedCatalogAssets"][] = "js:" . $filename;
+                return true;
+            }
+        }
+    ');
+}
+
 $pluginRoot = dirname(__DIR__) . '/custom/zc_plugins/NarvinMenus/v0.1.0';
 require_once $pluginRoot . '/database_tables.php';
 require_once $pluginRoot . '/filenames.php';
@@ -525,15 +581,18 @@ foreach ([
     $pluginRoot . '/catalog/includes/classes/Renderer/LayoutRegistry.php',
     $pluginRoot . '/catalog/includes/classes/Resolver/MenuTreeResolver.php',
     $pluginRoot . '/catalog/includes/classes/Renderer/MenuRenderer.php',
-] as $task2File) {
-    if (is_file($task2File)) {
-        require_once $task2File;
+    $pluginRoot . '/catalog/includes/classes/Renderer/ShortcodeExpander.php',
+    $pluginRoot . '/catalog/includes/classes/observers/auto.NarvinMenus.php',
+] as $optionalPluginFile) {
+    if (is_file($optionalPluginFile)) {
+        require_once $optionalPluginFile;
     }
 }
 
 use Zencart\Plugins\Catalog\NarvinMenus\Database\MenuRepository;
 use Zencart\Plugins\Catalog\NarvinMenus\Renderer\LayoutRegistry;
 use Zencart\Plugins\Catalog\NarvinMenus\Renderer\MenuRenderer;
+use Zencart\Plugins\Catalog\NarvinMenus\Renderer\ShortcodeExpander;
 use Zencart\Plugins\Catalog\NarvinMenus\Resolver\MenuTreeResolver;
 use Zencart\Plugins\Catalog\NarvinMenus\Schema\MenuSanitizer;
 
@@ -1261,6 +1320,324 @@ if (!class_exists(MenuRenderer::class)) {
         && substr_count($edgeFooterHtml, 'data-narvin-menus-toggle') === 2
         && substr_count($edgeFooterHtml, 'aria-controls=') === 2,
         'Footer columns never nest <a> inside <button>, preserve open_new_tab/badge_text, and omit toggle/aria-controls on childless columns'
+    );
+}
+
+// -------------------------------------------------------------------------
+// Part 3.1: test_shortcode_expander_fast_path_and_html_skip_contexts (RF-1)
+// -------------------------------------------------------------------------
+if (!class_exists(ShortcodeExpander::class)) {
+    $assert(false, 'ShortcodeExpander class exists');
+} else {
+    $db5 = new queryFactory();
+    $installer5 = new class($db5, new MockErrorContainer()) extends ScriptedInstaller {
+        public function runInstall(): mixed { return $this->executeInstall(); }
+    };
+    $installer5->runInstall();
+
+    MenuRepository::resetCache();
+    MenuTreeResolver::resetCache();
+    LayoutRegistry::reset();
+    $GLOBALS['zco_notifier']->resetListeners();
+    $GLOBALS['db'] = $db5;
+
+    $repo5 = new MenuRepository($db5);
+    $resolver5 = new MenuTreeResolver($repo5, $db5);
+    $renderer5 = new MenuRenderer($repo5, $resolver5, LayoutRegistry::getInstance());
+
+    $plainHtml = '<div class="banner"><p>No shortcodes here</p></div>';
+    $assert(
+        ShortcodeExpander::expand($plainHtml, $renderer5) === $plainHtml,
+        'ShortcodeExpander O(1) fast path returns HTML unchanged when [menu: is absent'
+    );
+
+    $mixedHtml = '<div class="banner">[menu:footer layout="inline"]</div>'
+        . '<script>var x=\'[menu:header]\';</script>'
+        . '<style>/*[menu:header]*/</style>'
+        . '<textarea>[menu:header]</textarea>'
+        . '<input value="[menu:header]">'
+        . '<a title="[menu:header]">x</a>'
+        . '<pre>[menu:header]</pre>'
+        . '<code>[menu:header]</code>'
+        . '<!-- [menu:header] -->'
+        . '<div data-expr="2 > 1" title="[menu:header]">2 < 3 [menu:footer layout=\'inline\']</div>';
+
+    $expanded = ShortcodeExpander::expand($mixedHtml, $renderer5, ['language_id' => 1, 'current_page_base' => 'index']);
+    $assert(
+        str_contains($expanded, 'data-narvin-menus-layout="inline"')
+        && substr_count($expanded, 'data-narvin-menus-layout="inline"') === 2
+        && str_contains($expanded, '<script>var x=\'[menu:header]\';</script>')
+        && str_contains($expanded, '<style>/*[menu:header]*/</style>')
+        && str_contains($expanded, '<textarea>[menu:header]</textarea>')
+        && str_contains($expanded, '<input value="[menu:header]">')
+        && str_contains($expanded, '<a title="[menu:header]">x</a>')
+        && str_contains($expanded, '<pre>[menu:header]</pre>')
+        && str_contains($expanded, '<code>[menu:header]</code>')
+        && str_contains($expanded, '<!-- [menu:header] -->')
+        && str_contains($expanded, 'title="[menu:header]"'),
+        'ShortcodeExpander expands [menu:footer layout="inline"] in text nodes and leaves script/style/textarea/input/title/pre/code/comment untouched'
+    );
+
+    // ---------------------------------------------------------------------
+    // Part 3.2: test_shortcode_expander_unknown_slug_and_recursion_guard (RF-3)
+    // ---------------------------------------------------------------------
+    $assert(ShortcodeExpander::MAX_RECURSION_DEPTH === 2, 'ShortcodeExpander::MAX_RECURSION_DEPTH is 2');
+
+    $unknownOut = ShortcodeExpander::expand('<section>[menu:missing-slug]</section>', $renderer5);
+    $assert($unknownOut === '<section></section>', 'ShortcodeExpander renders empty string for unknown slug');
+
+    // Self-referential menu (label contains [menu:self-loop])
+    $selfLoopId = $repo5->createMenu([
+        'slug' => 'self-loop',
+        'title' => 'Self Loop',
+        'default_layout' => 'inline',
+        'status' => 1,
+    ]);
+    $selfTree = MenuSanitizer::sanitizeTree([
+        [
+            'target_type' => 'url',
+            'target_value' => '/self',
+            'descriptions' => [1 => ['label' => 'Self [menu:self-loop]']],
+        ],
+    ], ['auto', 'link']);
+    $repo5->saveTree($selfLoopId, $selfTree['items']);
+
+    $selfOut = ShortcodeExpander::expand('<div>[menu:self-loop]</div>', $renderer5, ['language_id' => 1]);
+    $assert(
+        str_contains($selfOut, 'Self ') && !str_contains($selfOut, '[menu:self-loop]'),
+        'ShortcodeExpander terminates self-referential menu expansion cleanly without leaking shortcode'
+    );
+
+    // 3-level nested chain: depth-a -> depth-b -> depth-c (should stop at MAX_RECURSION_DEPTH = 2)
+    $depthCId = $repo5->createMenu(['slug' => 'depth-c', 'title' => 'Depth C', 'default_layout' => 'inline', 'status' => 1]);
+    $repo5->saveTree($depthCId, MenuSanitizer::sanitizeTree([
+        ['target_type' => 'url', 'target_value' => '/c', 'descriptions' => [1 => ['label' => 'DepthCLeaf']]],
+    ], ['auto', 'link'])['items']);
+    $depthBId = $repo5->createMenu(['slug' => 'depth-b', 'title' => 'Depth B', 'default_layout' => 'inline', 'status' => 1]);
+    $repo5->saveTree($depthBId, MenuSanitizer::sanitizeTree([
+        ['target_type' => 'url', 'target_value' => '/b', 'descriptions' => [1 => ['label' => 'DepthB [menu:depth-c]']]],
+    ], ['auto', 'link'])['items']);
+    $depthAId = $repo5->createMenu(['slug' => 'depth-a', 'title' => 'Depth A', 'default_layout' => 'inline', 'status' => 1]);
+    $repo5->saveTree($depthAId, MenuSanitizer::sanitizeTree([
+        ['target_type' => 'url', 'target_value' => '/a', 'descriptions' => [1 => ['label' => 'DepthA [menu:depth-b]']]],
+    ], ['auto', 'link'])['items']);
+
+    $chainOut = ShortcodeExpander::expand('<div>[menu:depth-a]</div>', $renderer5, ['language_id' => 1]);
+    $assert(
+        str_contains($chainOut, 'DepthA ')
+        && str_contains($chainOut, 'DepthB ')
+        && !str_contains($chainOut, 'DepthCLeaf')
+        && !str_contains($chainOut, '[menu:depth-c]'),
+        'ShortcodeExpander stops nested menu expansion cleanly at MAX_RECURSION_DEPTH = 2'
+    );
+
+    // ---------------------------------------------------------------------
+    // Part 3.3: test_observer_notify_narvin_menu_render_distinguishes_disabled_system_menu (RF-2)
+    // ---------------------------------------------------------------------
+    if (!class_exists('zcObserverNarvinMenus')) {
+        $assert(false, 'zcObserverNarvinMenus class exists');
+    } else {
+        $GLOBALS['zco_notifier']->resetListeners();
+        $GLOBALS['linkedCatalogAssets'] = [];
+        $GLOBALS['mockNarvinMenusInstalled'] = true;
+        $observer = new zcObserverNarvinMenus();
+
+        // Head assets hook
+        $GLOBALS['zco_notifier']->notify('NOTIFY_HTML_HEAD_END', 'index');
+        $assert(
+            in_array('css:narvin_menus.css', $GLOBALS['linkedCatalogAssets'], true)
+            && in_array('js:narvin_menus.js', $GLOBALS['linkedCatalogAssets'], true),
+            'zcObserverNarvinMenus links narvin_menus.css and narvin_menus.js on NOTIFY_HTML_HEAD_END'
+        );
+
+        // Active header menu
+        $slotActive = [];
+        $GLOBALS['zco_notifier']->notify(
+            'NOTIFY_NARVIN_MENU_RENDER',
+            ['slug' => 'header', 'layout' => '', 'area' => 'header_main', 'current_page_base' => 'index'],
+            $slotActive
+        );
+        $assert(
+            isset($slotActive['narvin_menus']) && $slotActive['narvin_menus'] !== '' && str_contains($slotActive['narvin_menus'], 'narvin-menus-navbar'),
+            'NOTIFY_NARVIN_MENU_RENDER sets non-empty HTML for active header menu'
+        );
+
+        // Disabled system header menu (status = 0) -> key MUST exist with ''
+        $headerRow = $repo5->findBySlug('header');
+        $repo5->updateMenu($headerRow['menu_id'], ['status' => 0]);
+        $slotDisabled = [];
+        $GLOBALS['zco_notifier']->notify(
+            'NOTIFY_NARVIN_MENU_RENDER',
+            ['slug' => 'header', 'layout' => '', 'area' => 'header_main', 'current_page_base' => 'index'],
+            $slotDisabled
+        );
+        $assert(
+            array_key_exists('narvin_menus', $slotDisabled) && $slotDisabled['narvin_menus'] === '',
+            'NOTIFY_NARVIN_MENU_RENDER sets $slotItems["narvin_menus"] === "" when system menu header is disabled (RF-2)'
+        );
+
+        // Unknown slug -> $slotItems remains unmodified
+        $slotUnknown = [];
+        $GLOBALS['zco_notifier']->notify(
+            'NOTIFY_NARVIN_MENU_RENDER',
+            ['slug' => 'non-existent-slug', 'layout' => '', 'area' => 'header_main', 'current_page_base' => 'index'],
+            $slotUnknown
+        );
+        $assert(
+            $slotUnknown === [] && !array_key_exists('narvin_menus', $slotUnknown),
+            'NOTIFY_NARVIN_MENU_RENDER leaves $slotItems untouched when slug does not exist'
+        );
+
+        // Body buffer shortcode expansion lifecycle
+        ob_start();
+        $GLOBALS['zco_notifier']->notify('NOTIFY_PAGE_BODY_BEGIN', 'index');
+        echo '<div class="body-test">[menu:footer layout="inline"]<script>var x="[menu:footer]";</script></div>';
+        $GLOBALS['zco_notifier']->notify('NOTIFY_FOOTER_END', 'index');
+        $bodyOut = (string)ob_get_clean();
+        $assert(
+            str_contains($bodyOut, 'data-narvin-menus-layout="inline"')
+            && str_contains($bodyOut, '<script>var x="[menu:footer]";</script>'),
+            'zcObserverNarvinMenus buffers body between NOTIFY_PAGE_BODY_BEGIN and NOTIFY_FOOTER_END and expands shortcodes safely'
+        );
+
+        // Re-enable header for widget tests
+        $repo5->updateMenu($headerRow['menu_id'], ['status' => 1]);
+    }
+}
+
+// -------------------------------------------------------------------------
+// Part 3.4: test_optional_menu_widget_registers_and_renders_via_pagebuilder
+// -------------------------------------------------------------------------
+$npbRoot = dirname(__DIR__) . '/custom/zc_plugins/NarvinPageBuilder/v0.1.0/catalog/includes/classes';
+if (is_dir($npbRoot)) {
+    foreach ([
+        $npbRoot . '/Database/LayoutRepository.php',
+        $npbRoot . '/Schema/HtmlSanitizer.php',
+        $npbRoot . '/Schema/StyleSanitizer.php',
+        $npbRoot . '/Schema/CssCompiler.php',
+        $npbRoot . '/Schema/TreeSanitizer.php',
+        $npbRoot . '/Widgets/WidgetInterface.php',
+        $npbRoot . '/Widgets/AbstractWidget.php',
+        $npbRoot . '/Widgets/Core/HeadingWidget.php',
+        $npbRoot . '/Widgets/Core/TextWidget.php',
+        $npbRoot . '/Widgets/Core/ImageWidget.php',
+        $npbRoot . '/Widgets/Core/ButtonWidget.php',
+        $npbRoot . '/Widgets/Core/HtmlWidget.php',
+        $npbRoot . '/Widgets/Core/SpacerDividerWidget.php',
+        $npbRoot . '/Widgets/Core/SliderWidget.php',
+        $npbRoot . '/Widgets/Core/BannerCountdownWidget.php',
+        $npbRoot . '/Widgets/Core/ProductGridWidget.php',
+        $npbRoot . '/Widgets/Core/CategoryGridWidget.php',
+        $npbRoot . '/Widgets/Core/GlobalTemplateWidget.php',
+        $npbRoot . '/Widgets/WidgetRegistry.php',
+        $npbRoot . '/Renderer/PageBuilderRenderer.php',
+    ] as $pbFile) {
+        if (is_file($pbFile)) {
+            require_once $pbFile;
+        }
+    }
+}
+
+$widgetFile = $pluginRoot . '/catalog/includes/classes/Widgets/MenuWidget.php';
+$widgetViewFile = $pluginRoot . '/catalog/includes/templates/default/templates/pagebuilder/widgets/narvin_menu.php';
+$adminObserverFile = $pluginRoot . '/admin/includes/classes/observers/auto.NarvinMenusAdmin.php';
+
+if (!is_file($widgetFile) || !is_file($widgetViewFile) || !is_file($adminObserverFile) || !class_exists('zcObserverNarvinMenus')) {
+    $assert(false, 'MenuWidget, narvin_menu.php view, auto.NarvinMenus.php, and auto.NarvinMenusAdmin.php exist');
+} else {
+    \Zencart\Plugins\Catalog\NarvinPageBuilder\Widgets\WidgetRegistry::reset();
+    $GLOBALS['zco_notifier']->resetListeners();
+    $GLOBALS['mockNarvinMenusInstalled'] = true;
+    new zcObserverNarvinMenus();
+
+    $pbRegistry = \Zencart\Plugins\Catalog\NarvinPageBuilder\Widgets\WidgetRegistry::getInstance();
+    $menuWidget = $pbRegistry->get('narvin_menu');
+    $assert(
+        $menuWidget instanceof \Zencart\Plugins\Catalog\NarvinMenus\Widgets\MenuWidget,
+        'NOTIFY_NARVIN_PB_REGISTER_WIDGETS registers narvin_menu in WidgetRegistry'
+    );
+
+    if ($menuWidget !== null) {
+        $schema = $menuWidget->getSchema();
+        $schemaNames = array_column($schema, 'name');
+        $menuSlugField = [];
+        foreach ($schema as $field) {
+            if (($field['name'] ?? '') === 'menu_slug') {
+                $menuSlugField = $field;
+                break;
+            }
+        }
+        $menuSlugOptions = array_column($menuSlugField['options'] ?? [], 'value');
+        $assert(
+            in_array('menu_slug', $schemaNames, true)
+            && in_array('layout', $schemaNames, true)
+            && in_array('css_class', $schemaNames, true)
+            && in_array('header', $menuSlugOptions, true)
+            && in_array('footer', $menuSlugOptions, true),
+            'MenuWidget schema exposes menu_slug (populated with active menus), layout, and css_class fields'
+        );
+
+        $pbRenderer = new \Zencart\Plugins\Catalog\NarvinPageBuilder\Renderer\PageBuilderRenderer($db5);
+        $pbHtml = $pbRenderer->renderTree([
+            'version' => 1,
+            'nodes' => [
+                [
+                    'id' => 'nm_node_1',
+                    'node_type' => 'widget',
+                    'widget_type' => 'narvin_menu',
+                    'variant' => 'default',
+                    'settings' => [
+                        'menu_slug' => 'footer',
+                        'layout' => 'inline',
+                        'css_class' => 'pb-menu-extra',
+                    ],
+                ],
+            ],
+        ], ['language_id' => 1, 'current_page_base' => 'index', 'skip_style_tag' => true]);
+
+        $hasForbiddenWidget = preg_match('/--bs-|--cz-|btn-icon|\b(?:ci|bi|fa)-[a-z0-9_-]+/i', $pbHtml) === 1;
+        $assert(
+            str_contains($pbHtml, 'npb-widget-narvin_menu')
+            && str_contains($pbHtml, 'data-narvin-menus-layout="inline"')
+            && str_contains($pbHtml, 'pb-menu-extra')
+            && !$hasForbiddenWidget,
+            'PageBuilderRenderer renders narvin_menu widget with neutral --narvin-*/.narvin-menus-* classes and zero forbidden tokens'
+        );
+
+        $emptyWidgetHtml = $menuWidget->render([
+            'id' => 'nm_node_missing',
+            'node_type' => 'widget',
+            'widget_type' => 'narvin_menu',
+            'settings' => ['menu_slug' => 'missing-slug', 'layout' => 'inline', 'css_class' => ''],
+        ], ['language_id' => 1]);
+        $assert($emptyWidgetHtml === '', 'MenuWidget::render returns empty string for non-existent/empty menu');
+    }
+
+    // Verify Admin observer registers narvin_menu under IS_ADMIN_FLAG = true
+    $adminProbeCode = 'define("IS_ADMIN_FLAG", true); define("DB_PREFIX", ""); define("DIR_FS_CATALOG", ' . var_export(dirname(__DIR__) . '/zencart/', true) . ');'
+        . ' $GLOBALS["zco_notifier"] = new class { public array $l = []; public function attach($o, $e){ foreach($e as $ev) $this->l[$ev][]=$o; } public function notify($ev, $p1=[], &$p2=null){ foreach($this->l[$ev]??[] as $o){ $m = "notify_" . strtolower($ev); if(method_exists($o, $m)) $o->$m($this, $ev, $p1, $p2); else $o->update($this, $ev, $p1, $p2); } } };'
+        . ' class base { public function attach($o, $e){ $GLOBALS["zco_notifier"]->attach($o, $e); } }'
+        . ' require_once ' . var_export($pluginRoot . '/database_tables.php', true) . ';'
+        . ' require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Schema/MenuSanitizer.php', true) . ';'
+        . ' require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Database/MenuRepository.php', true) . ';'
+        . ' require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Renderer/LayoutRegistry.php', true) . ';'
+        . ' require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Resolver/MenuTreeResolver.php', true) . ';'
+        . ' require_once ' . var_export($pluginRoot . '/catalog/includes/classes/Renderer/MenuRenderer.php', true) . ';'
+        . ' require_once ' . var_export($npbRoot . '/Schema/HtmlSanitizer.php', true) . ';'
+        . ' require_once ' . var_export($npbRoot . '/Widgets/WidgetInterface.php', true) . ';'
+        . ' require_once ' . var_export($npbRoot . '/Widgets/AbstractWidget.php', true) . ';'
+        . ' foreach (glob(' . var_export($npbRoot . '/Widgets/Core/*.php', true) . ') as $f) require_once $f;'
+        . ' require_once ' . var_export($npbRoot . '/Widgets/WidgetRegistry.php', true) . ';'
+        . ' require_once ' . var_export($adminObserverFile, true) . ';'
+        . ' new zcObserverNarvinMenusAdmin();'
+        . ' $reg = \Zencart\Plugins\Catalog\NarvinPageBuilder\Widgets\WidgetRegistry::getInstance();'
+        . ' echo json_encode(["types" => array_column($reg->exportForEditor(), "type")]);';
+    $adminProbeOut = shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($adminProbeCode));
+    $adminProbeData = is_string($adminProbeOut) ? json_decode($adminProbeOut, true) : null;
+    $adminTypes = is_array($adminProbeData['types'] ?? null) ? $adminProbeData['types'] : [];
+    $assert(
+        in_array('narvin_menu', $adminTypes, true),
+        'zcObserverNarvinMenusAdmin registers narvin_menu in WidgetRegistry under IS_ADMIN_FLAG = true'
     );
 }
 

@@ -42,6 +42,7 @@ if ($slotItems !== []) {
 | `NOTIFY_NARVIN_CART_FOOTER_EXTRAS` | Extra blocks in cart / offcanvas footer | `['area' => 'offcanvas_cart'\|'shopping_cart', 'subtotal' => float]` | `$slotItems['<key>'] = string` HTML |
 | `NOTIFY_NARVIN_ACCOUNT_NAV_ITEMS` | Customer account navigation menu / sidebar | `['current_page_base' => string]` | `$slotItems['<key>'] = string` HTML |
 | `NOTIFY_NARVIN_FOOTER_EXTRAS` | Extra storefront footer blocks | `['current_page_base' => string]` | `$slotItems['<key>'] = string` HTML |
+| `NOTIFY_NARVIN_MENU_RENDER` | Header navigation, footer link columns, or template menu slot | `['slug' => string, 'layout' => string, 'area' => string, 'current_page_base' => string]` | `$slotItems['narvin_menus'] = string` HTML (set to `''` when menu exists in DB but is disabled/empty; unset when slug is unknown) |
 
 ---
 
