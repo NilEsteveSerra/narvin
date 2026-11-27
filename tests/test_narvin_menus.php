@@ -1152,6 +1152,116 @@ if (!class_exists(MenuRenderer::class)) {
         && preg_match('/innerHTML|insertAdjacentHTML|\balert\s*\(|\bconfirm\s*\(/i', $jsContent) !== 1,
         'narvin_menus.js uses data-narvin-menus-* hooks and zero innerHTML/insertAdjacentHTML/alert/confirm'
     );
+
+    // -------------------------------------------------------------------------
+    // Part 2.5: Neutral view fixes (footer <a>/<button> nesting, unique mega IDs, parent URL & open_new_tab/badge_text)
+    // -------------------------------------------------------------------------
+    $edgeMenuId = $repo4->createMenu([
+        'slug' => 'edge-views',
+        'title' => 'Edge Views Menu',
+        'default_layout' => 'navbar',
+        'status' => 1,
+    ]);
+    $edgeTree = MenuSanitizer::sanitizeTree([
+        [
+            'target_type' => 'category',
+            'target_value' => '10',
+            'item_layout' => 'auto',
+            'config' => ['include_subcategories' => true, 'max_depth' => 2, 'open_new_tab' => true],
+            'descriptions' => [1 => ['label' => 'Audio', 'badge_text' => 'New']],
+        ],
+        [
+            'target_type' => 'url',
+            'target_value' => 'https://example.com/mega',
+            'item_layout' => 'megamenu',
+            'config' => ['open_new_tab' => true],
+            'descriptions' => [1 => ['label' => 'Mega Root', 'badge_text' => 'TopBadge']],
+            'children' => [
+                [
+                    'target_type' => 'url',
+                    'target_value' => 'https://example.com/col1',
+                    'config' => ['open_new_tab' => true],
+                    'descriptions' => [1 => ['label' => 'Column One', 'badge_text' => 'Col1Badge']],
+                    'children' => [
+                        [
+                            'target_type' => 'url',
+                            'target_value' => 'https://example.com/col1-sub',
+                            'config' => ['open_new_tab' => true],
+                            'descriptions' => [1 => ['label' => 'Col1 Group', 'badge_text' => 'Sub1Badge']],
+                            'children' => [
+                                [
+                                    'target_type' => 'url',
+                                    'target_value' => '/leaf-1',
+                                    'descriptions' => [1 => ['label' => 'Leaf 1']],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                [
+                    'target_type' => 'url',
+                    'target_value' => 'https://example.com/col2',
+                    'config' => ['open_new_tab' => true],
+                    'descriptions' => [1 => ['label' => 'Column Two', 'badge_text' => 'Col2Badge']],
+                    'children' => [
+                        [
+                            'target_type' => 'url',
+                            'target_value' => 'https://example.com/col2-sub',
+                            'config' => ['open_new_tab' => true],
+                            'descriptions' => [1 => ['label' => 'Col2 Group', 'badge_text' => 'Sub2Badge']],
+                            'children' => [
+                                [
+                                    'target_type' => 'url',
+                                    'target_value' => '/leaf-2',
+                                    'descriptions' => [1 => ['label' => 'Leaf 2']],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'target_type' => 'url',
+            'target_value' => '/standalone-footer-col',
+            'descriptions' => [1 => ['label' => 'Childless Col', 'badge_text' => 'Solo']],
+        ],
+    ], ['auto', 'link', 'dropdown', 'megamenu', 'categories_mega']);
+    $repo4->saveTree($edgeMenuId, $edgeTree['items']);
+
+    $edgeNav = $renderer->render('edge-views', 'navbar', ['language_id' => 1, 'current_page_base' => 'index']);
+    $edgeNavHtml = (string)($edgeNav['html'] ?? '');
+
+    preg_match_all('/\bid="([^"]+)"/', $edgeNavHtml, $navIdMatches);
+    $allNavIds = $navIdMatches[1] ?? [];
+    $subIds = array_values(array_filter($allNavIds, static fn(string $id): bool => str_contains($id, '-sub-')));
+    $assert(
+        count($allNavIds) > 0 && count($allNavIds) === count(array_unique($allNavIds)) && count($subIds) >= 2,
+        'Mega-menu renders unique DOM id attributes across multiple columns with 3rd-level nested submenus'
+    );
+    $assert(
+        str_contains($edgeNavHtml, 'narvin-menus-panel-parent-link')
+        && str_contains($edgeNavHtml, 'cPath=10')
+        && str_contains($edgeNavHtml, 'https://example.com/mega')
+        && preg_match('/<a\b[^>]*href="https:\/\/example\.com\/col1"[^>]*class="narvin-menus-mega-col-title"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>/s', $edgeNavHtml) === 1
+        && str_contains($edgeNavHtml, 'Col1Badge')
+        && preg_match('/<a\b[^>]*href="https:\/\/example\.com\/col1-sub"[^>]*class="narvin-menus-link narvin-menus-panel-parent-link"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>/s', $edgeNavHtml) === 1
+        && str_contains($edgeNavHtml, 'Sub1Badge'),
+        'Navbar renders accessible parent links for dropdown/mega items and preserves open_new_tab and badge_text on nested and column headers'
+    );
+
+    $edgeFooter = $renderer->render('edge-views', 'footer_columns', ['language_id' => 1, 'current_page_base' => 'index']);
+    $edgeFooterHtml = (string)($edgeFooter['html'] ?? '');
+    $hasAnchorInButton = preg_match('/<button\b[^>]*>(?:(?!<\/button>).)*<a\b/is', $edgeFooterHtml) === 1;
+    $assert(
+        !$hasAnchorInButton
+        && preg_match('/<a\b[^>]*href="https:\/\/example\.com\/mega"[^>]*class="narvin-menus-footer-title-link"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>/s', $edgeFooterHtml) === 1
+        && str_contains($edgeFooterHtml, 'TopBadge')
+        && str_contains($edgeFooterHtml, '/standalone-footer-col')
+        && substr_count($edgeFooterHtml, 'data-narvin-menus-toggle') === 2
+        && substr_count($edgeFooterHtml, 'aria-controls=') === 2,
+        'Footer columns never nest <a> inside <button>, preserve open_new_tab/badge_text, and omit toggle/aria-controls on childless columns'
+    );
 }
 
 $assert($phpDiagnostics === [], 'Zero PHP E_ALL diagnostics: ' . implode(' | ', $phpDiagnostics));
