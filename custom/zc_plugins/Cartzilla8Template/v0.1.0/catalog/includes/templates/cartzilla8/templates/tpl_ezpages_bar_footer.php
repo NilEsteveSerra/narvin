@@ -38,7 +38,7 @@ $total = count($var_linksList);
             <li class="text-body-tertiary fs-xs" aria-hidden="true"><?= zen_output_string_protected(strip_tags(html_entity_decode($sep, ENT_QUOTES | ENT_HTML5, 'UTF-8'))) ?></li>
         <?php } ?>
         <li class="nav-item">
-            <a class="nav-link px-2 py-1 fs-sm text-body-secondary" href="<?= zen_output_string_protected($cleanHref) ?>"<?= $targetAttrs ?>><?= zen_output_string_protected($linkName) ?></a>
+            <a class="nav-link px-2 py-1 fs-sm text-body-secondary" href="<?= htmlspecialchars((string)$cleanHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"<?= $targetAttrs ?>><?= zen_output_string_protected($linkName) ?></a>
         </li>
     <?php } ?>
 </ul>

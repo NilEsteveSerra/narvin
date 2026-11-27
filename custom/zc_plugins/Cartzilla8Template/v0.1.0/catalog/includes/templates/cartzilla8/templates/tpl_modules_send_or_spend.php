@@ -19,7 +19,7 @@ include DIR_WS_MODULES . zen_get_module_directory('send_or_spend.php');
         <p class="fs-sm fw-semibold mb-0"><?= TEXT_BALANCE_IS . ($customer_gv_balance ?? '') ?></p>
     </div>
     <div class="buttonRow forward">
-        <a class="btn btn-outline-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_GV_SEND, '', 'SSL')) ?>">
+        <a class="btn btn-outline-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_GV_SEND, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
             <?= zen_output_string_protected(defined('BUTTON_SEND_A_GIFT_CERT_ALT') ? BUTTON_SEND_A_GIFT_CERT_ALT : 'Send a Gift Certificate') ?>
         </a>
     </div>

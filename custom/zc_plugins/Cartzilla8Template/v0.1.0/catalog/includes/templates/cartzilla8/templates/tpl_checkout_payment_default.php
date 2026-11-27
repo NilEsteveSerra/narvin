@@ -43,7 +43,7 @@ echo $payment_modules->javascript_validation();
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                         <h2 id="checkoutPaymentHeadingAddress" class="h5 mb-0"><?= TITLE_BILLING_ADDRESS ?></h2>
                         <?php if ((int)zen_config('MAX_ADDRESS_BOOK_ENTRIES') >= 2) { ?>
-                            <a class="btn btn-sm btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CHECKOUT_PAYMENT_ADDRESS, '', 'SSL')) ?>">
+                            <a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CHECKOUT_PAYMENT_ADDRESS, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <i class="ci-edit me-1" aria-hidden="true"></i>
                                 <?= zen_output_string_protected(defined('BUTTON_CHANGE_ADDRESS_ALT') ? BUTTON_CHANGE_ADDRESS_ALT : 'Change Address') ?>
                             </a>

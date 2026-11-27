@@ -26,7 +26,7 @@ $cz8PriceText = $cz8IsTemplate
 $cz8HasImg = !$cz8IsTemplate && $cz8Image !== '';
 ?>
 <div class="d-flex align-items-center" data-cz8-cart-item>
-    <a class="flex-shrink-0" href="<?= zen_output_string_protected($cz8Url) ?>" data-cz8-item-link>
+    <a class="flex-shrink-0" href="<?= htmlspecialchars((string)$cz8Url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" data-cz8-item-link>
         <img<?= $cz8HasImg ? ' src="' . zen_output_string_protected($cz8Image) . '"' : '' ?> width="96" height="96" alt="<?= zen_output_string_protected($cz8Name) ?>" class="rounded object-fit-contain bg-body-tertiary p-1<?= $cz8HasImg ? '' : ' d-none' ?>" loading="lazy" data-cz8-item-image>
         <span class="d-inline-flex align-items-center justify-content-center rounded bg-body-tertiary text-body-secondary<?= $cz8HasImg ? ' d-none' : '' ?>" style="width: 96px; height: 96px" data-cz8-item-placeholder>
             <i class="ci-shopping-bag fs-3"></i>
@@ -34,7 +34,7 @@ $cz8HasImg = !$cz8IsTemplate && $cz8Image !== '';
     </a>
     <div class="w-100 min-w-0 ps-3">
         <h5 class="d-flex animate-underline mb-2">
-            <a class="d-block fs-sm fw-medium text-truncate animate-target" href="<?= zen_output_string_protected($cz8Url) ?>" data-cz8-item-link data-cz8-item-name><?= zen_output_string_protected($cz8Name) ?></a>
+            <a class="d-block fs-sm fw-medium text-truncate animate-target" href="<?= htmlspecialchars((string)$cz8Url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" data-cz8-item-link data-cz8-item-name><?= zen_output_string_protected($cz8Name) ?></a>
         </h5>
         <div class="h6 pb-1 mb-2" data-cz8-item-price><?= zen_output_string_protected($cz8PriceText) ?></div>
         <div class="d-flex align-items-center justify-content-between">

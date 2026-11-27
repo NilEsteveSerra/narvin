@@ -19,7 +19,7 @@ $cz8MaxEntries = (int)zen_config('MAX_ADDRESS_BOOK_ENTRIES');
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
                 <h1 id="addressBookDefaultHeading" class="h2 mb-0"><?= HEADING_TITLE ?></h1>
                 <?php if (count($addressArray ?? []) < $cz8MaxEntries) { ?>
-                    <a class="btn btn-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, '', 'SSL')) ?>">
+                    <a class="btn btn-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <i class="ci-plus me-1" aria-hidden="true"></i>
                         <?= zen_output_string_protected(defined('BUTTON_ADD_ADDRESS_ALT') ? BUTTON_ADD_ADDRESS_ALT : 'Add Address') ?>
                     </a>
@@ -61,11 +61,11 @@ $cz8MaxEntries = (int)zen_config('MAX_ADDRESS_BOOK_ENTRIES');
                                         <address class="fs-sm text-body-secondary mb-3"><?= zen_address_format($addresses['format_id'], $addresses['address'], true, ' ', '<br>') ?></address>
                                     </div>
                                     <div class="d-flex flex-wrap gap-2">
-                                        <a class="btn btn-sm btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, 'edit=' . (int)$addresses['address_book_id'], 'SSL')) ?>">
+                                        <a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, 'edit=' . (int)$addresses['address_book_id'], 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                             <i class="ci-edit me-1" aria-hidden="true"></i>
                                             <?= zen_output_string_protected(defined('BUTTON_EDIT_SMALL_ALT') ? BUTTON_EDIT_SMALL_ALT : 'Edit') ?>
                                         </a>
-                                        <a class="btn btn-sm btn-outline-danger" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, 'delete=' . (int)$addresses['address_book_id'], 'SSL')) ?>">
+                                        <a class="btn btn-sm btn-outline-danger" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, 'delete=' . (int)$addresses['address_book_id'], 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                             <i class="ci-trash me-1" aria-hidden="true"></i>
                                             <?= zen_output_string_protected(defined('BUTTON_DELETE_SMALL_ALT') ? BUTTON_DELETE_SMALL_ALT : 'Delete') ?>
                                         </a>
@@ -78,7 +78,7 @@ $cz8MaxEntries = (int)zen_config('MAX_ADDRESS_BOOK_ENTRIES');
             </div>
 
             <div>
-                <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT, '', 'SSL')) ?>">
+                <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <i class="ci-arrow-left me-1" aria-hidden="true"></i>
                     <?= zen_output_string_protected(defined('BUTTON_BACK_ALT') ? BUTTON_BACK_ALT : 'Back') ?>
                 </a>

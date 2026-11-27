@@ -39,7 +39,7 @@ $pageLink = static function (int $p) use ($mainPageTarget, $paramPrefix, $connTy
     <ul class="pagination pagination-lg justify-content-center mb-0">
         <li class="page-item<?= $currentPage <= 1 ? ' disabled' : '' ?>">
             <?php if ($currentPage > 1) { ?>
-                <a class="page-link" href="<?= zen_output_string_protected($pageLink($currentPage - 1)) ?>" aria-label="<?= zen_output_string_protected(defined('ARIA_PAGINATION_PREVIOUS_PAGE') ? ARIA_PAGINATION_PREVIOUS_PAGE : 'Previous') ?>">
+                <a class="page-link" href="<?= htmlspecialchars((string)$pageLink($currentPage - 1), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" aria-label="<?= zen_output_string_protected(defined('ARIA_PAGINATION_PREVIOUS_PAGE') ? ARIA_PAGINATION_PREVIOUS_PAGE : 'Previous') ?>">
                     <i class="ci-chevron-left"></i>
                 </a>
             <?php } else { ?>
@@ -48,7 +48,7 @@ $pageLink = static function (int $p) use ($mainPageTarget, $paramPrefix, $connTy
         </li>
 
         <?php if ($startPage > 1) { ?>
-            <li class="page-item"><a class="page-link" href="<?= zen_output_string_protected($pageLink(1)) ?>">1</a></li>
+            <li class="page-item"><a class="page-link" href="<?= htmlspecialchars((string)$pageLink(1), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">1</a></li>
             <?php if ($startPage > 2) { ?>
                 <li class="page-item disabled"><span class="page-link">...</span></li>
             <?php } ?>
@@ -58,7 +58,7 @@ $pageLink = static function (int $p) use ($mainPageTarget, $paramPrefix, $connTy
             <?php if ($p === $currentPage) { ?>
                 <li class="page-item active" aria-current="page"><span class="page-link"><?= $p ?></span></li>
             <?php } else { ?>
-                <li class="page-item"><a class="page-link" href="<?= zen_output_string_protected($pageLink($p)) ?>"><?= $p ?></a></li>
+                <li class="page-item"><a class="page-link" href="<?= htmlspecialchars((string)$pageLink($p), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= $p ?></a></li>
             <?php } ?>
         <?php } ?>
 
@@ -66,12 +66,12 @@ $pageLink = static function (int $p) use ($mainPageTarget, $paramPrefix, $connTy
             <?php if ($endPage < $totalPages - 1) { ?>
                 <li class="page-item disabled"><span class="page-link">...</span></li>
             <?php } ?>
-            <li class="page-item"><a class="page-link" href="<?= zen_output_string_protected($pageLink($totalPages)) ?>"><?= $totalPages ?></a></li>
+            <li class="page-item"><a class="page-link" href="<?= htmlspecialchars((string)$pageLink($totalPages), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= $totalPages ?></a></li>
         <?php } ?>
 
         <li class="page-item<?= $currentPage >= $totalPages ? ' disabled' : '' ?>">
             <?php if ($currentPage < $totalPages) { ?>
-                <a class="page-link" href="<?= zen_output_string_protected($pageLink($currentPage + 1)) ?>" aria-label="<?= zen_output_string_protected(defined('ARIA_PAGINATION_NEXT_PAGE') ? ARIA_PAGINATION_NEXT_PAGE : 'Next') ?>">
+                <a class="page-link" href="<?= htmlspecialchars((string)$pageLink($currentPage + 1), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" aria-label="<?= zen_output_string_protected(defined('ARIA_PAGINATION_NEXT_PAGE') ? ARIA_PAGINATION_NEXT_PAGE : 'Next') ?>">
                     <i class="ci-chevron-right"></i>
                 </a>
             <?php } else { ?>

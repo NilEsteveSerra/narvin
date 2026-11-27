@@ -40,7 +40,7 @@ if (!defined('IS_ADMIN_FLAG')) {
                 </fieldset>
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT, '', 'SSL')) ?>">
+                    <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <?= zen_output_string_protected(defined('BUTTON_BACK_ALT') ? BUTTON_BACK_ALT : 'Back') ?>
                     </a>
                     <?= zen_image_submit(BUTTON_IMAGE_SUBMIT, BUTTON_SUBMIT_ALT, 'class="btn btn-primary"') ?>

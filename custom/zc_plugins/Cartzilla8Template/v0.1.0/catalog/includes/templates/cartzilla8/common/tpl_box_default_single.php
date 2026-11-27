@@ -8,7 +8,7 @@ declare(strict_types=1);
 $safeTitle = zen_output_string_protected((string)($title ?? ''));
 $boxHeading = $safeTitle;
 if (!empty($title_link)) {
-    $boxHeading = '<a class="text-body-emphasis text-decoration-none d-flex align-items-center justify-content-between" href="' . zen_output_string_protected(zen_href_link($title_link)) . '"><span>' . $safeTitle . '</span>' . (defined('BOX_HEADING_LINKS') ? '<span class="fs-xs fw-normal text-primary">' . BOX_HEADING_LINKS . '</span>' : '') . '</a>';
+    $boxHeading = '<a class="text-body-emphasis text-decoration-none d-flex align-items-center justify-content-between" href="' . htmlspecialchars((string)zen_href_link($title_link), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . '"><span>' . $safeTitle . '</span>' . (defined('BOX_HEADING_LINKS') ? '<span class="fs-xs fw-normal text-primary">' . BOX_HEADING_LINKS . '</span>' : '') . '</a>';
 }
 $domBoxId = str_replace('_', '-', (string)($box_id ?? 'sidebox'));
 ?>

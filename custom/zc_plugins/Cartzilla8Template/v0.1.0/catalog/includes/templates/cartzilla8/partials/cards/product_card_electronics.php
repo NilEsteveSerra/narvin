@@ -15,6 +15,7 @@ $esc = static function (mixed $v): string {
     }
     return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
+$escUrl = static fn (mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
 
 $pid = (int)($productData['id'] ?? 0);
 $name = (string)($productData['name'] ?? '');
@@ -47,7 +48,7 @@ $viewOptionsLabel = defined('TEXT_CZ8_VIEW_OPTIONS') ? TEXT_CZ8_VIEW_OPTIONS : '
         <span class="badge bg-danger position-absolute top-0 start-0 z-2 mt-2 ms-2 mt-lg-3 ms-lg-3"><?= $esc($badgeText) ?></span>
         <?php } ?>
 
-        <a class="d-block rounded-top overflow-hidden p-3 p-sm-4 text-center" href="<?= $esc($url) ?>">
+        <a class="d-block rounded-top overflow-hidden p-3 p-sm-4 text-center" href="<?= $escUrl($url) ?>">
             <?php if ($image !== '') { ?>
                 <img src="<?= $esc($image) ?>"
                      alt="<?= $esc($name) ?>"
@@ -74,7 +75,7 @@ $viewOptionsLabel = defined('TEXT_CZ8_VIEW_OPTIONS') ? TEXT_CZ8_VIEW_OPTIONS : '
         <?php } ?>
 
         <h3 class="pb-1 mb-2">
-            <a class="d-block fs-sm fw-medium text-truncate" href="<?= $esc($url) ?>">
+            <a class="d-block fs-sm fw-medium text-truncate" href="<?= $escUrl($url) ?>">
                 <span class="animate-target"><?= $esc($name) ?></span>
             </a>
         </h3>
@@ -89,7 +90,7 @@ $viewOptionsLabel = defined('TEXT_CZ8_VIEW_OPTIONS') ? TEXT_CZ8_VIEW_OPTIONS : '
             <?php if ($showCartBtn && $pid > 0) { ?>
                 <?php if ($hasAttributes) { ?>
                     <a class="product-card-button btn btn-icon btn-secondary animate-slide-end ms-auto"
-                       href="<?= $esc($url) ?>"
+                       href="<?= $escUrl($url) ?>"
                        aria-label="<?= $esc($viewOptionsLabel) ?>"
                        title="<?= $esc($viewOptionsLabel) ?>">
                         <i class="ci-arrow-right fs-base animate-target"></i>
@@ -99,7 +100,7 @@ $viewOptionsLabel = defined('TEXT_CZ8_VIEW_OPTIONS') ? TEXT_CZ8_VIEW_OPTIONS : '
                             class="product-card-button btn btn-icon btn-secondary animate-slide-end ms-auto"
                             data-cz8-add-to-cart="1"
                             data-product-id="<?= $pid ?>"
-                            data-fallback-url="<?= $esc($url) ?>"
+                            data-fallback-url="<?= $escUrl($url) ?>"
                             aria-label="<?= $esc($addToCartLabel) ?>"
                             title="<?= $esc($addToCartLabel) ?>">
                         <i class="ci-shopping-cart fs-base animate-target"></i>

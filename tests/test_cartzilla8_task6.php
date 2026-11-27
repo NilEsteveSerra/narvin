@@ -353,7 +353,8 @@ function zen_href_link(string $page = '', string $parameters = '', string $conne
     if ($static) {
         return $page;
     }
-    return 'index.php?main_page=' . $page . ($parameters !== '' ? '&' . ltrim($parameters, '&') : '');
+    $url = 'index.php?main_page=' . $page . ($parameters !== '' ? '&' . ltrim($parameters, '&') : '');
+    return str_replace('&', '&amp;', $url);
 }
 
 function zen_get_info_page(mixed $pid): string
@@ -433,7 +434,7 @@ function zen_config(string $key, mixed $default = ''): mixed
 
 function zen_draw_form(string $name, string $action, string $method = 'post', string $params = ''): string
 {
-    return '<form name="' . zen_output_string_protected($name) . '" action="' . zen_output_string_protected($action) . '" method="' . zen_output_string_protected($method) . '" ' . $params . '><input type="hidden" name="securityToken" value="tok_t6">';
+    return '<form name="' . zen_output_string_protected($name) . '" action="' . htmlspecialchars((string)$action, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . '" method="' . zen_output_string_protected($method) . '" ' . $params . '><input type="hidden" name="securityToken" value="tok_t6">';
 }
 
 function zen_draw_hidden_field(string $name, mixed $value): string
@@ -879,6 +880,17 @@ foreach ($productTypes as $pt) {
     $assert(str_contains($pdpHtml, 'name="id[1]"') && str_contains($pdpHtml, 'name="id[txt_2]"') && str_contains($pdpHtml, 'name="id[chk_3]"'), "{$pt['tpl']} preserves native attribute id[...] inputs");
     $assert(str_contains($pdpHtml, 'name="securityToken"'), "{$pt['tpl']} preserves securityToken");
     $assert(str_contains($pdpHtml, 'Builder Below Tabs CTA'), "{$pt['tpl']} renders product_below_tabs PageBuilder zone");
+    $assert(
+        str_contains($pdpHtml, '<div id="cz8ZoomPane" class="cz8-zoom-pane-wrap">')
+        && !str_contains($pdpHtml, 'class="drift-zoom-pane"')
+        && str_contains($pdpHtml, 'id="productPrices"')
+        && str_contains($pdpHtml, 'id="cartAdd"'),
+        "{$pt['tpl']} renders Buy Box inside #cz8ZoomPane without static .drift-zoom-pane overlay"
+    );
+    $assert(
+        !str_contains($pdpHtml, '&amp;amp;'),
+        "{$pt['tpl']} contains zero &amp;amp; double-encoded URLs"
+    );
 
     if ($pt['page'] === 'product_music_info') {
         $assert(str_contains($pdpHtml, 'Synth Collective &lt;script&gt;art&lt;/script&gt;'), 'tpl_product_music_info_display.php renders escaped artist');

@@ -48,7 +48,7 @@ $detailsLabel = defined('BUTTON_GOTO_PROD_DETAILS_ALT') ? BUTTON_GOTO_PROD_DETAI
                 <article class="card border rounded-4 p-4">
                     <div class="row g-3 align-items-center">
                         <div class="col-auto">
-                            <a href="<?= zen_output_string_protected($reviewHref) ?>" class="d-inline-flex align-items-center justify-content-center rounded-3 bg-body-tertiary p-2" style="width: 96px; height: 96px;">
+                            <a href="<?= htmlspecialchars((string)$reviewHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" class="d-inline-flex align-items-center justify-content-center rounded-3 bg-body-tertiary p-2" style="width: 96px; height: 96px;">
                                 <?php if ($pImg !== '') { ?>
                                     <img src="<?= zen_output_string_protected($imgBase . ltrim($pImg, '/')) ?>"
                                          alt="<?= zen_output_string_protected($pName) ?>"
@@ -65,7 +65,7 @@ $detailsLabel = defined('BUTTON_GOTO_PROD_DETAILS_ALT') ? BUTTON_GOTO_PROD_DETAI
                         <div class="col min-w-0">
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
                                 <h2 class="h5 mb-0">
-                                    <a class="text-decoration-none text-body-emphasis" href="<?= zen_output_string_protected($productHref) ?>">
+                                    <a class="text-decoration-none text-body-emphasis" href="<?= htmlspecialchars((string)$productHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                         <?= zen_output_string_protected($pName) ?>
                                     </a>
                                 </h2>
@@ -89,10 +89,10 @@ $detailsLabel = defined('BUTTON_GOTO_PROD_DETAILS_ALT') ? BUTTON_GOTO_PROD_DETAI
                                     <strong><?= zen_output_string_protected(sprintf(defined('TEXT_REVIEW_BY') ? TEXT_REVIEW_BY : 'by %s', $revAuthor)) ?></strong>
                                 </div>
                                 <div class="d-flex flex-wrap gap-2">
-                                    <a class="btn btn-outline-secondary btn-sm" href="<?= zen_output_string_protected($reviewHref) ?>">
+                                    <a class="btn btn-outline-secondary btn-sm" href="<?= htmlspecialchars((string)$reviewHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                         <?= zen_output_string_protected($readLabel) ?>
                                     </a>
-                                    <a class="btn btn-outline-primary btn-sm" href="<?= zen_output_string_protected($productHref) ?>">
+                                    <a class="btn btn-outline-primary btn-sm" href="<?= htmlspecialchars((string)$productHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                         <?= zen_output_string_protected($detailsLabel) ?>
                                     </a>
                                 </div>

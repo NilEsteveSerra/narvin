@@ -53,13 +53,13 @@ $cz8CheckoutStep = 'success';
         </div>
 
         <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
-            <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CONTACT_US, '', 'SSL')) ?>" id="linkContactUs">
+            <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CONTACT_US, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" id="linkContactUs">
                 <?= zen_output_string_protected(defined('BUTTON_CONTACT_US_TEXT') ? BUTTON_CONTACT_US_TEXT : 'Contact Us') ?>
             </a>
-            <a class="btn btn-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT, '', 'SSL')) ?>" id="linkMyAccount">
+            <a class="btn btn-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" id="linkMyAccount">
                 <?= zen_output_string_protected(defined('BUTTON_MY_ORDERS_TEXT') ? BUTTON_MY_ORDERS_TEXT : 'My Orders') ?>
             </a>
-            <a class="btn btn-outline-danger" href="<?= zen_output_string_protected(zen_href_link(FILENAME_LOGOFF, '', 'SSL')) ?>" id="linkLogoff">
+            <a class="btn btn-outline-danger" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_LOGOFF, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" id="linkLogoff">
                 <?= zen_output_string_protected(defined('BUTTON_LOG_OFF_ALT') ? BUTTON_LOG_OFF_ALT : 'Log Off') ?>
             </a>
         </div>

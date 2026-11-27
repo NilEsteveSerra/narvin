@@ -20,7 +20,7 @@ $smallH = isset($tplSetting->SMALL_IMAGE_HEIGHT) ? (int)$tplSetting->SMALL_IMAGE
 ?>
 <div class="swiper-slide">
     <a id="<?= zen_output_string_protected($linkId) ?>"
-       href="<?= zen_output_string_protected($largeSrc) ?>"
+       href="<?= htmlspecialchars((string)$largeSrc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
        data-glightbox="product-gallery"
        data-gallery="product-gallery"
        data-title="<?= zen_output_string_protected($imgTitle) ?>"

@@ -41,7 +41,7 @@ $cz8IsEdit = isset($_GET['edit']) && is_numeric($_GET['edit']);
                     <address class="bg-body-tertiary rounded-3 p-3 fs-sm mb-4"><?= zen_address_label($_SESSION['customer_id'], $deleteId, true, ' ', '<br>') ?></address>
 
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
-                        <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ADDRESS_BOOK, '', 'SSL')) ?>">
+                        <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ADDRESS_BOOK, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                             <?= zen_output_string_protected(defined('BUTTON_BACK_ALT') ? BUTTON_BACK_ALT : 'Back') ?>
                         </a>
                         <div>
@@ -65,7 +65,7 @@ $cz8IsEdit = isset($_GET['edit']) && is_numeric($_GET['edit']);
 
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 pt-3 border-top">
                         <?php if ($cz8IsEdit) { ?>
-                            <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ADDRESS_BOOK, '', 'SSL')) ?>">
+                            <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ADDRESS_BOOK, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected(defined('BUTTON_BACK_ALT') ? BUTTON_BACK_ALT : 'Back') ?>
                             </a>
                             <div>

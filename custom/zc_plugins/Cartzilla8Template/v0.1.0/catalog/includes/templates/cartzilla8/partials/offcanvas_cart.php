@@ -83,10 +83,10 @@ $cz8ImgPrefix = $cz8WebCatalog . (defined('DIR_WS_IMAGES') ? ltrim((string)DIR_W
             <span class="h6 mb-0" data-cz8-cart-subtotal><?= zen_output_string_protected($cz8FormatMoney($cz8Subtotal)) ?></span>
         </div>
         <div class="d-flex w-100 gap-3">
-            <a class="btn btn-lg btn-secondary w-100" href="<?= zen_output_string_protected(zen_href_link(FILENAME_SHOPPING_CART)) ?>">
+            <a class="btn btn-lg btn-secondary w-100" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SHOPPING_CART), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <?= zen_output_string_protected(defined('TEXT_CZ8_VIEW_CART') ? TEXT_CZ8_VIEW_CART : 'View cart') ?>
             </a>
-            <a class="btn btn-lg btn-primary w-100" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL')) ?>">
+            <a class="btn btn-lg btn-primary w-100" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <?= zen_output_string_protected(defined('TEXT_CZ8_CHECKOUT') ? TEXT_CZ8_CHECKOUT : 'Checkout') ?>
             </a>
         </div>

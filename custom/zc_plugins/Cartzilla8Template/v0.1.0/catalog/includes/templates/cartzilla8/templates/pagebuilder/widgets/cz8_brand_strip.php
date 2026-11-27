@@ -12,6 +12,7 @@ $esc = static function (mixed $v): string {
     }
     return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
+$escUrl = static fn (mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
 
 $brands = isset($data['resolved_brands']) && is_array($data['resolved_brands'])
     ? $data['resolved_brands']
@@ -20,12 +21,12 @@ $title = (string)($data['title'] ?? '');
 $isCarousel = ($variant === 'carousel');
 $safeId = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)$nodeId) ?: 'cz8brands';
 
-$renderBrandTile = static function (array $brand) use ($esc): string {
+$renderBrandTile = static function (array $brand) use ($esc, $escUrl): string {
     $name = (string)($brand['name'] ?? '');
     $logo = (string)($brand['logo'] ?? '');
     $url = (string)($brand['url'] ?? '');
     $tag = $url !== '' ? 'a' : 'div';
-    $hrefAttr = $url !== '' ? ' href="' . $esc($url) . '"' : '';
+    $hrefAttr = $url !== '' ? ' href="' . $escUrl($url) . '"' : '';
 
     ob_start();
     ?>

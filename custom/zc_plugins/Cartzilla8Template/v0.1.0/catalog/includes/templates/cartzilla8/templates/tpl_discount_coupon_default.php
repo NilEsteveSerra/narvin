@@ -48,7 +48,7 @@ $lookupVal = (string)($_POST['lookup_discount_coupon'] ?? '');
                         </div>
                         <div class="buttonRow forward d-flex align-items-center gap-2">
                             <?php if ($couponHelp !== '') { ?>
-                                <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DISCOUNT_COUPON)) ?>">
+                                <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DISCOUNT_COUPON), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <?= zen_output_string_protected(defined('BUTTON_CANCEL_ALT') ? BUTTON_CANCEL_ALT : 'Cancel') ?>
                                 </a>
                             <?php } ?>

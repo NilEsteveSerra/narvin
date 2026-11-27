@@ -37,7 +37,7 @@ $cz8EditLabel = defined('TEXT_CZ8_EDIT') ? TEXT_CZ8_EDIT : (defined('BUTTON_EDIT
                         <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
                             <h2 id="checkoutConfirmDefaultBillingAddress" class="h6 mb-0"><?= HEADING_BILLING_ADDRESS ?></h2>
                             <?php if (empty($flagDisablePaymentAddressChange)) { ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL')) ?>">
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <i class="ci-edit me-1" aria-hidden="true"></i><?= zen_output_string_protected($cz8EditLabel) ?>
                                 </a>
                             <?php } ?>
@@ -70,7 +70,7 @@ $cz8EditLabel = defined('TEXT_CZ8_EDIT') ? TEXT_CZ8_EDIT : (defined('BUTTON_EDIT
                         <div id="checkoutShipto" class="card border rounded-4 p-4 h-100">
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
                                 <h2 id="checkoutConfirmDefaultShippingAddress" class="h6 mb-0"><?= HEADING_DELIVERY_ADDRESS ?></h2>
-                                <a class="btn btn-sm btn-outline-secondary" href="<?= zen_output_string_protected((string)$editShippingButtonLink) ?>">
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars((string)(string)$editShippingButtonLink, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <i class="ci-edit me-1" aria-hidden="true"></i><?= zen_output_string_protected($cz8EditLabel) ?>
                                 </a>
                             </div>
@@ -90,7 +90,7 @@ $cz8EditLabel = defined('TEXT_CZ8_EDIT') ? TEXT_CZ8_EDIT : (defined('BUTTON_EDIT
             <div class="card border rounded-4 p-4 mb-4">
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                     <h2 id="checkoutConfirmDefaultHeadingComments" class="h6 mb-0"><?= HEADING_ORDER_COMMENTS ?></h2>
-                    <a class="btn btn-sm btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL')) ?>">
+                    <a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CHECKOUT_PAYMENT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <i class="ci-edit me-1" aria-hidden="true"></i><?= zen_output_string_protected($cz8EditLabel) ?>
                     </a>
                 </div>
@@ -104,7 +104,7 @@ $cz8EditLabel = defined('TEXT_CZ8_EDIT') ? TEXT_CZ8_EDIT : (defined('BUTTON_EDIT
             <div class="card border rounded-4 p-4">
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
                     <h2 id="checkoutConfirmDefaultHeadingCart" class="h5 mb-0"><?= HEADING_PRODUCTS ?></h2>
-                    <a class="btn btn-sm btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_SHOPPING_CART, '', 'SSL')) ?>">
+                    <a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SHOPPING_CART, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <i class="ci-edit me-1" aria-hidden="true"></i><?= zen_output_string_protected($cz8EditLabel) ?>
                     </a>
                 </div>

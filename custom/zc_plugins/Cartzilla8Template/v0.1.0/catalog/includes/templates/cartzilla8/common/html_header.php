@@ -101,11 +101,11 @@ try {
 <?php } ?>
 <base href="<?= HTTP_SERVER . DIR_WS_CATALOG ?>">
 <?php if (isset($canonicalLink) && $canonicalLink !== '') { ?>
-<link rel="canonical" href="<?= zen_output_string_protected($canonicalLink) ?>">
+<link rel="canonical" href="<?= htmlspecialchars((string)$canonicalLink, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php } ?>
 <?php require DIR_WS_MODULES . zen_get_module_directory('hreflang.php'); ?>
 <?php if (defined('FAVICON') && FAVICON !== '') { ?>
-<link rel="icon" href="<?= zen_output_string_protected(FAVICON) ?>">
+<link rel="icon" href="<?= htmlspecialchars((string)FAVICON, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php } ?>
 <?php
 $cz8GoogleFontsHref = class_exists(ThemeConfig::class) ? ThemeConfig::getGoogleFontsHref($cz8Config) : null;
@@ -113,26 +113,26 @@ if ($cz8GoogleFontsHref !== null) {
 ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="<?= zen_output_string_protected($cz8GoogleFontsHref) ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars((string)$cz8GoogleFontsHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php } ?>
-<link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/icons/cartzilla-icons.min.css')) ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars((string)$cz8AssetUrl('assets/icons/cartzilla-icons.min.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php if ($cz8IsListingPage || !empty($this_is_home_page) || $cz8IsProductPage || $cz8IsPageBuilderPage || $current_page_base === 'shopping_cart') { ?>
-<link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/swiper/swiper-bundle.min.css')) ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars((string)$cz8AssetUrl('assets/vendor/swiper/swiper-bundle.min.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php } ?>
-<link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/simplebar/dist/simplebar.min.css')) ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars((string)$cz8AssetUrl('assets/vendor/simplebar/dist/simplebar.min.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php if ($cz8IsListingPage || $cz8IsProductPage) { ?>
-<link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/choices.js/public/assets/styles/choices.min.css')) ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars((string)$cz8AssetUrl('assets/vendor/choices.js/public/assets/styles/choices.min.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php } ?>
 <?php if ($cz8IsListingPage) { ?>
-<link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/nouislider/dist/nouislider.min.css')) ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars((string)$cz8AssetUrl('assets/vendor/nouislider/dist/nouislider.min.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php } ?>
 <?php if ($cz8IsProductPage) { ?>
-<link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/drift-zoom/dist/drift-basic.min.css')) ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars((string)$cz8AssetUrl('assets/vendor/drift-zoom/dist/drift-basic.min.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php } ?>
 <?php if ($cz8IsProductPage || $cz8IsReviewPage) { ?>
-<link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/glightbox/dist/css/glightbox.min.css')) ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars((string)$cz8AssetUrl('assets/vendor/glightbox/dist/css/glightbox.min.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php } ?>
-<link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl($cz8IsRtl ? 'assets/css/theme.rtl.min.css' : 'assets/css/theme.min.css')) ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars((string)$cz8AssetUrl($cz8IsRtl ? 'assets/css/theme.rtl.min.css' : 'assets/css/theme.min.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
 <?php
 $zco_notifier->notify('NOTIFY_HTML_HEAD_CSS_BEGIN', $current_page_base);
 

@@ -50,7 +50,7 @@ if ($display_product_model || $display_product_weight || $display_product_quanti
                     $artistId = is_object($music_extras ?? null) ? (int)($music_extras->fields['artists_id'] ?? 0) : 0;
                     $artistHref = zen_href_link(FILENAME_REDIRECT, 'action=music_artist&artists_id=' . $artistId, 'NONSSL', true, false);
                 ?>
-                    <a href="<?= zen_output_string_protected($artistHref) ?>" rel="noopener noreferrer" target="_blank"><?= zen_output_string_protected((string)$artist->fields['artists_name']) ?></a>
+                    <a href="<?= htmlspecialchars((string)$artistHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" rel="noopener noreferrer" target="_blank"><?= zen_output_string_protected((string)$artist->fields['artists_name']) ?></a>
                 <?php } elseif (!empty($products_artist_url)) { ?>
                     <?= zen_output_string_protected(strip_tags((string)$products_artist_name)) ?>
                 <?php } else { ?>

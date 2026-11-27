@@ -30,7 +30,7 @@ $returnLabel = defined('BUTTON_RETURN_TO_PROD_LIST_ALT') ? BUTTON_RETURN_TO_PROD
         <?php if ($prevId > 0) { ?>
             <div class="navNextPrevList">
                 <a class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
-                   href="<?= zen_output_string_protected(zen_href_link(zen_get_info_page($prevId), $pathParam . '&products_id=' . $prevId)) ?>">
+                   href="<?= htmlspecialchars((string)zen_href_link(zen_get_info_page($prevId), $pathParam . '&products_id=' . $prevId), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <i class="ci-chevron-left" aria-hidden="true"></i>
                     <span><?= zen_output_string_protected($prevLabel) ?></span>
                 </a>
@@ -39,7 +39,7 @@ $returnLabel = defined('BUTTON_RETURN_TO_PROD_LIST_ALT') ? BUTTON_RETURN_TO_PROD
 
         <div class="navNextPrevList">
             <a class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
-               href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT, $pathParam)) ?>">
+               href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT, $pathParam), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <i class="ci-grid" aria-hidden="true"></i>
                 <span><?= zen_output_string_protected($returnLabel) ?></span>
             </a>
@@ -48,7 +48,7 @@ $returnLabel = defined('BUTTON_RETURN_TO_PROD_LIST_ALT') ? BUTTON_RETURN_TO_PROD
         <?php if ($nextId > 0) { ?>
             <div class="navNextPrevList">
                 <a class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
-                   href="<?= zen_output_string_protected(zen_href_link(zen_get_info_page($nextId), $pathParam . '&products_id=' . $nextId)) ?>">
+                   href="<?= htmlspecialchars((string)zen_href_link(zen_get_info_page($nextId), $pathParam . '&products_id=' . $nextId), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <span><?= zen_output_string_protected($nextLabel) ?></span>
                     <i class="ci-chevron-right" aria-hidden="true"></i>
                 </a>

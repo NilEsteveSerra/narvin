@@ -21,7 +21,7 @@ $cz8Cpath = (string)($_GET['cPath'] ?? '');
 $cz8Href = zen_href_link(FILENAME_DEFAULT, $cz8Cpath !== '' ? 'cPath=' . $cz8Cpath : '', 'NONSSL');
 ?>
 <div id="categoryIcon" class="categoryIcon d-flex <?= zen_output_string_protected($cz8AlignClass) ?> mb-3">
-    <a href="<?= zen_output_string_protected($cz8Href) ?>"
+    <a href="<?= htmlspecialchars((string)$cz8Href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
        class="d-inline-flex align-items-center gap-2 border rounded-pill px-3 py-1 bg-body-tertiary text-body-emphasis text-decoration-none fs-sm">
         <?= (string)($category_icon_display_image ?? '') ?>
         <span><?= zen_output_string_protected((string)($category_icon_display_name ?? '')) ?></span>

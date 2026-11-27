@@ -65,7 +65,7 @@ $zco_notifier->notify('NOTIFY_ACCOUNT_HISTORY_INFO_EXTRA_COLUMN_HEADING', $order
                                 <tr>
                                     <td class="accountQuantityDisplay text-nowrap"><?= (int)$op['qty'] . CART_QUANTITY_SUFFIX ?></td>
                                     <td class="accountProductDisplay">
-                                        <a class="fw-medium text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(zen_get_info_page($op['id']), 'products_id=' . (int)$op['id'])) ?>">
+                                        <a class="fw-medium text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(zen_get_info_page($op['id']), 'products_id=' . (int)$op['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                             <?= $op['name'] ?>
                                         </a>
                                         <?php if (!empty($op['attributes']) && is_array($op['attributes'])) { ?>
@@ -201,7 +201,7 @@ $zco_notifier->notify('NOTIFY_ACCOUNT_HISTORY_INFO_EXTRA_COLUMN_HEADING', $order
             </div>
 <?php if (!$cz8IsCheckoutSuccessEmbed) { ?>
             <div class="mt-3">
-                <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT_HISTORY, '', 'SSL')) ?>">
+                <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT_HISTORY, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <i class="ci-arrow-left me-1" aria-hidden="true"></i>
                     <?= zen_output_string_protected(defined('BUTTON_BACK_ALT') ? BUTTON_BACK_ALT : 'Back') ?>
                 </a>

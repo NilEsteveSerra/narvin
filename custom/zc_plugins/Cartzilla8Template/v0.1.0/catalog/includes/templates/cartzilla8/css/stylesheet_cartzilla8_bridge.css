@@ -313,8 +313,15 @@ form textarea:not(.form-control) {
   position: relative;
 }
 
-.drift-zoom-pane {
+.cz8-zoom-pane-wrap > .drift-zoom-pane {
+  display: none;
   z-index: 1030;
+}
+
+.cz8-zoom-pane-wrap > .drift-zoom-pane.drift-open,
+.cz8-zoom-pane-wrap > .drift-zoom-pane.drift-opening,
+.cz8-zoom-pane-wrap > .drift-zoom-pane.drift-closing {
+  display: block;
 }
 
 #cartAdd .cz8-count-input input[type="text"] {

@@ -60,13 +60,13 @@ foreach ($cz8CatRows as $row) {
                     <div class="accordion-body pt-0 pb-3">
                         <ul class="nav flex-column gap-2 fs-sm">
                             <li>
-                                <a class="nav-link fw-semibold p-0" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid)) ?>">
+                                <a class="nav-link fw-semibold p-0" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <?= zen_output_string_protected($cname) ?>
                                 </a>
                             </li>
                             <?php foreach ($children as $child) { ?>
                             <li>
-                                <a class="nav-link p-0" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid . '_' . $child['id'])) ?>">
+                                <a class="nav-link p-0" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid . '_' . $child['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <?= zen_output_string_protected($child['name']) ?>
                                 </a>
                             </li>
@@ -76,7 +76,7 @@ foreach ($cz8CatRows as $row) {
                 </div>
                 <?php } else { ?>
                 <div class="py-3">
-                    <a class="d-flex align-items-center justify-content-between fw-medium text-body-emphasis text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid)) ?>">
+                    <a class="d-flex align-items-center justify-content-between fw-medium text-body-emphasis text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <span><?= zen_output_string_protected($cname) ?></span>
                         <i class="ci-chevron-right fs-sm"></i>
                     </a>

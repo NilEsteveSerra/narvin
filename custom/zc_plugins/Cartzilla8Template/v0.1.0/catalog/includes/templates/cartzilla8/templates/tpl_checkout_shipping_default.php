@@ -33,7 +33,7 @@ $show_contact_us_instead_of_continue = $show_contact_us_instead_of_continue ?? f
                     <h2 id="checkoutShippingHeadingAddress" class="h5 mb-0"><?= TITLE_SHIPPING_ADDRESS ?></h2>
                     <?php if (!empty($displayAddressEdit)) { ?>
                         <div class="buttonRow">
-                            <a class="btn btn-sm btn-outline-secondary" href="<?= zen_output_string_protected((string)$editShippingButtonLink) ?>">
+                            <a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars((string)(string)$editShippingButtonLink, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <i class="ci-edit me-1" aria-hidden="true"></i>
                                 <?= zen_output_string_protected(defined('BUTTON_CHANGE_ADDRESS_ALT') ? BUTTON_CHANGE_ADDRESS_ALT : 'Change Address') ?>
                             </a>
@@ -133,7 +133,7 @@ $show_contact_us_instead_of_continue = $show_contact_us_instead_of_continue ?? f
                     <h2 class="h6 mb-2"><?= TITLE_NO_SHIPPING_AVAILABLE ?></h2>
                     <p class="fs-sm text-body-secondary mb-4"><?= TEXT_NO_SHIPPING_AVAILABLE ?></p>
                     <div class="d-grid">
-                        <a class="btn btn-lg btn-outline-primary w-100" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CONTACT_US, '', 'SSL')) ?>" id="linkContactUs">
+                        <a class="btn btn-lg btn-outline-primary w-100" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CONTACT_US, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" id="linkContactUs">
                             <?= zen_output_string_protected(defined('BUTTON_CONTACT_US_TEXT') ? BUTTON_CONTACT_US_TEXT : 'Contact Us') ?>
                         </a>
                     </div>

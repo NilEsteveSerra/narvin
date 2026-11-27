@@ -49,13 +49,13 @@ $reviewsLabel = defined('BUTTON_REVIEWS_ALT') ? BUTTON_REVIEWS_ALT : 'Reviews';
 
                 <div class="d-flex flex-wrap gap-2">
                     <div id="reviewsWriteProductPageLink" class="buttonRow">
-                        <a class="btn btn-outline-secondary btn-sm" href="<?= zen_output_string_protected(zen_href_link(zen_get_info_page($pid), zen_get_all_get_params())) ?>">
+                        <a class="btn btn-outline-secondary btn-sm" href="<?= htmlspecialchars((string)zen_href_link(zen_get_info_page($pid), zen_get_all_get_params()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                             <?= zen_output_string_protected($detailsLabel) ?>
                         </a>
                     </div>
                     <?php if (defined('FILENAME_REVIEWS')) { ?>
                         <div class="buttonRow">
-                            <a class="btn btn-outline-secondary btn-sm" href="<?= zen_output_string_protected(zen_href_link(FILENAME_REVIEWS)) ?>">
+                            <a class="btn btn-outline-secondary btn-sm" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_REVIEWS), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected($reviewsLabel) ?>
                             </a>
                         </div>

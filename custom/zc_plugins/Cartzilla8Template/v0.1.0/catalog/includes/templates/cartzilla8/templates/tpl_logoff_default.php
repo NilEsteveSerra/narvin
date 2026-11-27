@@ -16,10 +16,10 @@ if (!defined('IS_ADMIN_FLAG')) {
         <h1 id="logoffDefaultHeading" class="h2 mb-3"><?= HEADING_TITLE ?></h1>
         <div id="logoffDefaultMainContent" class="content text-body-secondary mb-4"><?= TEXT_MAIN ?></div>
         <div class="d-flex flex-wrap justify-content-center gap-2">
-            <a class="btn btn-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT)) ?>">
+            <a class="btn btn-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <?= zen_output_string_protected(defined('TEXT_CZ8_CONTINUE_SHOPPING') ? TEXT_CZ8_CONTINUE_SHOPPING : 'Continue shopping') ?>
             </a>
-            <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_LOGIN, '', 'SSL')) ?>">
+            <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_LOGIN, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <?= zen_output_string_protected(defined('TEXT_CZ8_SIGN_IN') ? TEXT_CZ8_SIGN_IN : 'Sign in') ?>
             </a>
         </div>

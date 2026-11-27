@@ -30,7 +30,7 @@ $content .= '<div class="input-group input-group-sm mb-2">';
 $content .= '<input type="search" name="keyword" maxlength="100" value="' . cz8_esc($keyword) . '" class="form-control" placeholder="' . cz8_esc($placeholder) . '" aria-label="' . cz8_esc($placeholder) . '">';
 $content .= '<button type="submit" class="btn btn-primary" aria-label="' . cz8_esc($btnLabel) . '"><i class="ci-search" aria-hidden="true"></i></button>';
 $content .= '</div>';
-$content .= '<a class="d-inline-flex align-items-center gap-1 fs-xs text-decoration-none" href="' . cz8_esc(zen_href_link($searchPage)) . '">'
+$content .= '<a class="d-inline-flex align-items-center gap-1 fs-xs text-decoration-none" href="' . cz8_esc_url(zen_href_link($searchPage)) . '">'
     . '<i class="ci-sliders" aria-hidden="true"></i>'
     . '<span>' . cz8_esc($advLabel) . '</span>'
     . '</a>';

@@ -22,6 +22,13 @@ if (!function_exists('cz8_esc')) {
     }
 }
 
+if (!function_exists('cz8_esc_url')) {
+    function cz8_esc_url(mixed $url): string
+    {
+        return htmlspecialchars((string)$url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+    }
+}
+
 if (!function_exists('cz8_sidebox_dom_id')) {
     function cz8_sidebox_dom_id(mixed $boxId, string $suffix = 'Content'): string
     {

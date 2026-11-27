@@ -50,7 +50,7 @@ $subText = (string)($subHeadingText ?? '');
 
         <div class="col-lg-4">
             <div class="card border rounded-4 p-4 bg-body-tertiary">
-                <form action="<?= zen_output_string_protected(zen_href_link(FILENAME_GV_REDEEM, '', 'NONSSL', false)) ?>" method="get">
+                <form action="<?= htmlspecialchars((string)zen_href_link(FILENAME_GV_REDEEM, '', 'NONSSL', false), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" method="get">
                     <?= zen_draw_hidden_field('main_page', FILENAME_GV_REDEEM) ?>
                     <?= zen_draw_hidden_field('goback', 'true') ?>
                     <?php if (function_exists('zen_hide_session_id')) {

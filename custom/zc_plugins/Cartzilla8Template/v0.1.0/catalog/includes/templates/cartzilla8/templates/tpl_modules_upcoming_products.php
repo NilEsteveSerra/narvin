@@ -45,7 +45,7 @@ $cz8CatMap = isset($productsInCategory) && is_array($productsInCategory) ? $prod
                     ?>
                     <tr>
                         <td>
-                            <a class="fw-medium text-decoration-none text-body-emphasis" href="<?= zen_output_string_protected($href) ?>">
+                            <a class="fw-medium text-decoration-none text-body-emphasis" href="<?= htmlspecialchars((string)$href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected($pName) ?>
                             </a>
                         </td>

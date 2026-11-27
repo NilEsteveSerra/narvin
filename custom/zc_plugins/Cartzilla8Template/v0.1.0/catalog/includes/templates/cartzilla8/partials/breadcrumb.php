@@ -31,7 +31,7 @@ $trailCount = count($trail);
             <?php if ($isLast || $link === '') { ?>
                 <li class="breadcrumb-item active" aria-current="page"><?= zen_output_string_protected($title) ?></li>
             <?php } else { ?>
-                <li class="breadcrumb-item"><a href="<?= zen_output_string_protected($link) ?>"><?= zen_output_string_protected($title) ?></a></li>
+                <li class="breadcrumb-item"><a href="<?= htmlspecialchars((string)$link, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected($title) ?></a></li>
             <?php } ?>
         <?php } ?>
     </ol>

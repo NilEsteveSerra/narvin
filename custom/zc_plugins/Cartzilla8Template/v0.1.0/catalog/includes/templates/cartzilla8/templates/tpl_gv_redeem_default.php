@@ -32,7 +32,7 @@ $continueHref = (($_GET['goback'] ?? '') === 'true')
         </div>
 
         <div class="buttonRow forward d-flex justify-content-center">
-            <a class="btn btn-primary" href="<?= zen_output_string_protected($continueHref) ?>">
+            <a class="btn btn-primary" href="<?= htmlspecialchars((string)$continueHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <?= zen_output_string_protected(defined('BUTTON_CONTINUE_ALT') ? BUTTON_CONTINUE_ALT : 'Continue') ?>
             </a>
         </div>

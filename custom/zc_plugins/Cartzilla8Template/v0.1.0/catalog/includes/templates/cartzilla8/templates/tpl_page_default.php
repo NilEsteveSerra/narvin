@@ -24,9 +24,9 @@ $currentEzId = (int)($_GET['id'] ?? 0);
             <h1 id="ezPagesHeading" class="h2 mb-0"><?= zen_output_string_protected($pageTitle) ?></h1>
             <?php if ($showPrevNext === '2' && ($counter ?? 0) > 1) { ?>
                 <div id="navEZPageNextPrev" class="d-flex flex-wrap align-items-center gap-2">
-                    <a href="<?= zen_output_string_protected((string)($prev_link ?? '#')) ?>"><?= (string)($previous_button ?? '') ?></a>
+                    <a href="<?= htmlspecialchars((string)(string)($prev_link ?? '#'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= (string)($previous_button ?? '') ?></a>
                     <?= zen_back_link() . (string)($home_button ?? '') . '</a>' ?>
-                    <a href="<?= zen_output_string_protected((string)($next_link ?? '#')) ?>"><?= (string)($next_item_button ?? '') ?></a>
+                    <a href="<?= htmlspecialchars((string)(string)($next_link ?? '#'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= (string)($next_item_button ?? '') ?></a>
                 </div>
             <?php } elseif ($showPrevNext === '1') { ?>
                 <div id="navEZPageNextPrev"><?= zen_back_link() . (string)($home_button ?? '') . '</a>' ?></div>
@@ -46,7 +46,7 @@ $currentEzId = (int)($_GET['id'] ?? 0);
                                 ?>
                                     <li class="list-group-item bg-transparent px-0 py-2">
                                         <a class="text-decoration-none d-flex align-items-center gap-2 <?= $isCurrent ? 'fw-semibold text-primary' : 'text-body' ?>"
-                                           href="<?= zen_output_string_protected(zen_ez_pages_link($linkId)) ?>"
+                                           href="<?= htmlspecialchars((string)zen_ez_pages_link($linkId), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
                                            <?= $isCurrent ? 'aria-current="page"' : '' ?>>
                                             <i class="ci-chevron-right fs-xs <?= $isCurrent ? 'text-primary' : 'text-body-tertiary' ?>" aria-hidden="true"></i>
                                             <span><?= zen_output_string_protected((string)($link['pages_title'] ?? '')) ?></span>

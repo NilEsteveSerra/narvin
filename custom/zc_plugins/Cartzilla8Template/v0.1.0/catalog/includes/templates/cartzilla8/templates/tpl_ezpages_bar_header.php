@@ -34,7 +34,7 @@ $total = count($var_linksList);
         $targetAttrs = $openNewWindow ? ' rel="noreferrer noopener" target="_blank"' : '';
         $linkName = (string)($var_linksList[$i]['name'] ?? '');
     ?>
-        <a class="nav-link px-2 py-1 fs-sm text-body-emphasis" href="<?= zen_output_string_protected($cleanHref) ?>"<?= $targetAttrs ?>><?= zen_output_string_protected($linkName) ?></a>
+        <a class="nav-link px-2 py-1 fs-sm text-body-emphasis" href="<?= htmlspecialchars((string)$cleanHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"<?= $targetAttrs ?>><?= zen_output_string_protected($linkName) ?></a>
         <?php if ($i < $total && $sep !== '') { ?>
             <span class="text-body-tertiary fs-xs" aria-hidden="true"><?= zen_output_string_protected(strip_tags(html_entity_decode($sep, ENT_QUOTES | ENT_HTML5, 'UTF-8'))) ?></span>
         <?php } ?>

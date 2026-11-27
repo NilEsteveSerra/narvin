@@ -26,7 +26,7 @@ $cz8RenderBrandGrid = static function (array $items) use ($cz8ImgPrefix, $cz8NoI
             $href = zen_href_link(FILENAME_DEFAULT, 'manufacturers_id=' . $mfgId);
         ?>
         <div class="col">
-            <a href="<?= zen_output_string_protected($href) ?>"
+            <a href="<?= htmlspecialchars((string)$href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
                class="cz8-brand-tile border rounded-4 p-3 h-100 d-flex flex-column align-items-center justify-content-center text-center text-decoration-none bg-body hover-effect-scale animate-underline">
                 <div class="d-flex align-items-center justify-content-center mb-2" style="height: 64px;">
                     <?php if ($hasImg) { ?>

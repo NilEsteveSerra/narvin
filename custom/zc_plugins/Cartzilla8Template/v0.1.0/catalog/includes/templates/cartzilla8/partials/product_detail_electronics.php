@@ -149,9 +149,7 @@ if (!empty($product_info_display_extra)) {
 
         <!-- Product Buy Box -->
         <div class="col-md-6 col-lg-5">
-            <div class="cz8-zoom-pane-wrap">
-                <div id="cz8ZoomPane" class="drift-zoom-pane"></div>
-
+            <div id="cz8ZoomPane" class="cz8-zoom-pane-wrap">
                 <div class="card border rounded-4 p-4 shadow-sm">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                         <div id="productPrices" class="h3 fw-bold mb-0 <?= zen_output_string_protected($product_info_class) ?>">
@@ -235,14 +233,14 @@ if (!empty($product_info_display_extra)) {
 
                     <div class="d-flex flex-wrap gap-2 pt-3 border-top">
                         <?php if ($showAskQuestion && defined('FILENAME_ASK_A_QUESTION')) { ?>
-                            <a id="productQuestions" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ASK_A_QUESTION, 'pID=' . $pid, 'SSL')) ?>">
+                            <a id="productQuestions" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ASK_A_QUESTION, 'pID=' . $pid, 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <i class="ci-help-circle" aria-hidden="true"></i>
                                 <span><?= zen_output_string_protected(defined('ASK_A_QUESTION') ? ASK_A_QUESTION : 'Ask a question') ?></span>
                             </a>
                         <?php } ?>
 
                         <?php if (!empty($products_url) && $showUrl && defined('FILENAME_REDIRECT')) { ?>
-                            <a id="productInfoLink" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2" href="<?= zen_output_string_protected(zen_href_link(FILENAME_REDIRECT, 'action=product&products_id=' . $pid, 'NONSSL', true, false)) ?>" target="_blank" rel="noopener noreferrer">
+                            <a id="productInfoLink" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_REDIRECT, 'action=product&products_id=' . $pid, 'NONSSL', true, false), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" target="_blank" rel="noopener noreferrer">
                                 <i class="ci-external-link" aria-hidden="true"></i>
                                 <span><?= zen_output_string_protected(trim(strip_tags(defined('TEXT_MORE_INFORMATION') ? sprintf(TEXT_MORE_INFORMATION, '') : 'More information'))) ?></span>
                             </a>
@@ -341,13 +339,13 @@ if (!empty($product_info_display_extra)) {
                             </div>
                             <div id="productReviewLink" class="buttonRow d-flex flex-wrap gap-2">
                                 <?php if ($reviewCount > 0 && defined('FILENAME_PRODUCT_REVIEWS')) { ?>
-                                    <a class="btn btn-outline-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PRODUCT_REVIEWS, zen_get_all_get_params())) ?>">
+                                    <a class="btn btn-outline-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PRODUCT_REVIEWS, zen_get_all_get_params()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                         <i class="ci-message-square me-2" aria-hidden="true"></i>
                                         <span><?= zen_output_string_protected($labelReadReviews) ?></span>
                                     </a>
                                 <?php } ?>
                                 <?php if (defined('FILENAME_PRODUCT_REVIEWS_WRITE')) { ?>
-                                    <a class="btn btn-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PRODUCT_REVIEWS_WRITE, zen_get_all_get_params())) ?>">
+                                    <a class="btn btn-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PRODUCT_REVIEWS_WRITE, zen_get_all_get_params()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                         <i class="ci-edit me-2" aria-hidden="true"></i>
                                         <span><?= zen_output_string_protected($labelWriteReview) ?></span>
                                     </a>

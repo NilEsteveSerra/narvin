@@ -18,7 +18,7 @@ if (!defined('IS_ADMIN_FLAG')) {
                 <h1 id="timeoutDefaultHeading" class="h2 mb-3"><?= HEADING_TITLE_LOGGED_IN ?></h1>
                 <div id="timeoutDefaultContent" class="content text-body-secondary mb-4"><?= TEXT_INFORMATION_LOGGED_IN ?></div>
                 <div>
-                    <a class="btn btn-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT, '', 'SSL')) ?>">
+                    <a class="btn btn-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <?= zen_output_string_protected(defined('TEXT_CZ8_MY_ACCOUNT') ? TEXT_CZ8_MY_ACCOUNT : 'Account') ?>
                     </a>
                 </div>
@@ -49,7 +49,7 @@ if (!defined('IS_ADMIN_FLAG')) {
                     <?= zen_draw_hidden_field('securityToken', (string)($_SESSION['securityToken'] ?? '')) ?>
 
                     <div class="d-flex justify-content-end mb-4">
-                        <a class="fs-sm text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PASSWORD_FORGOTTEN, '', 'SSL')) ?>">
+                        <a class="fs-sm text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PASSWORD_FORGOTTEN, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                             <?= TEXT_PASSWORD_FORGOTTEN ?>
                         </a>
                     </div>

@@ -667,7 +667,7 @@
           return;
         }
         img.dataset.cz8DriftBound = '1';
-        const pane = document.querySelector(img.getAttribute('data-zoom-pane') || '.drift-zoom-pane');
+        const pane = document.querySelector(img.getAttribute('data-zoom-pane') || '#cz8ZoomPane');
         new window.Drift(img, {
           paneContainer: pane || img.parentElement,
           inlinePane: pane ? false : 900,

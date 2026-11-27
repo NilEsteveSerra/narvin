@@ -61,7 +61,7 @@ $optionsCount = isset($options_name) && is_array($options_name) ? count($options
         );
     ?>
         <div class="wrapperAttribsQtyPrices fs-sm mt-2">
-            <a href="<?= zen_output_string_protected($qtyPriceHref) ?>"
+            <a href="<?= htmlspecialchars((string)$qtyPriceHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
                target="_blank"
                rel="noopener"
                data-cz8-popup-window="1"

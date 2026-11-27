@@ -29,7 +29,7 @@ if (!defined('IS_ADMIN_FLAG')) {
         <div id="customerAuthDefaultSecondaryContent" class="content fs-sm text-body-secondary mb-4"><?= CUSTOMERS_AUTHORIZATION_STATUS_TEXT ?></div>
 
         <div class="d-flex justify-content-center">
-            <a class="btn btn-primary" href="<?= zen_output_string_protected(zen_href_link(zen_config('CUSTOMERS_AUTHORIZATION_FILENAME', ''), '', 'SSL')) ?>">
+            <a class="btn btn-primary" href="<?= htmlspecialchars((string)zen_href_link(zen_config('CUSTOMERS_AUTHORIZATION_FILENAME', ''), '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <?= zen_output_string_protected(defined('BUTTON_CONTINUE_ALT') ? BUTTON_CONTINUE_ALT : 'Continue') ?>
             </a>
         </div>

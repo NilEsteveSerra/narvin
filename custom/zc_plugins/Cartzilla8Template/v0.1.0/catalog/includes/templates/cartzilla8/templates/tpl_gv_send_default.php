@@ -42,7 +42,7 @@ $advisoryText = (string)(defined('EMAIL_ADVISORY_INCLUDED_WARNING') ? EMAIL_ADVI
                 <?php if ($gvAmountNum > 0 && $action === 'doneprocess') { ?>
                     <p class="fs-sm text-body-secondary mt-3 mb-3"><?= (string)(defined('TEXT_SEND_ANOTHER') ? TEXT_SEND_ANOTHER : '') ?></p>
                     <div class="buttonRow forward d-grid">
-                        <a class="btn btn-outline-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_GV_SEND, '', 'SSL', false)) ?>">
+                        <a class="btn btn-outline-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_GV_SEND, '', 'SSL', false), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                             <?= zen_output_string_protected(defined('BUTTON_SEND_ANOTHER_ALT') ? BUTTON_SEND_ANOTHER_ALT : 'Send Another') ?>
                         </a>
                     </div>
@@ -61,7 +61,7 @@ $advisoryText = (string)(defined('EMAIL_ADVISORY_INCLUDED_WARNING') ? EMAIL_ADVI
                         <?= (string)(defined('TEXT_SUCCESS') ? TEXT_SUCCESS : '') ?>
                     </div>
                     <div class="buttonRow forward">
-                        <a class="btn btn-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT, '', 'SSL', false)) ?>">
+                        <a class="btn btn-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT, '', 'SSL', false), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                             <?= zen_output_string_protected(defined('BUTTON_CONTINUE_ALT') ? BUTTON_CONTINUE_ALT : 'Continue') ?>
                         </a>
                     </div>

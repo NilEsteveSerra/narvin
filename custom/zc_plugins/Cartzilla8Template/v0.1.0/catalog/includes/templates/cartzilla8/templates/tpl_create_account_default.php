@@ -14,7 +14,7 @@ if (!defined('IS_ADMIN_FLAG')) {
             <h1 id="createAcctDefaultHeading" class="h2 mb-2"><?= HEADING_TITLE ?></h1>
             <p class="text-body-secondary mb-2"><?= zen_output_string_protected(defined('TEXT_CZ8_CREATE_ACCOUNT_INTRO') ? TEXT_CZ8_CREATE_ACCOUNT_INTRO : 'Register for faster checkout, order tracking, and saved addresses.') ?></p>
             <div id="createAcctDefaultLoginLink" class="fs-sm text-body-secondary">
-                <?= sprintf(TEXT_ORIGIN_LOGIN, zen_output_string_protected(zen_href_link(FILENAME_LOGIN, zen_get_all_get_params(['action']), 'SSL'))) ?>
+                <?= sprintf(TEXT_ORIGIN_LOGIN, htmlspecialchars((string)zen_href_link(FILENAME_LOGIN, zen_get_all_get_params(['action']), 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)) ?>
             </div>
         </div>
 

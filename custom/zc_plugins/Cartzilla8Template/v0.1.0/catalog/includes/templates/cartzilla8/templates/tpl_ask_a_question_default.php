@@ -50,7 +50,7 @@ $introText = defined('TEXT_CZ8_ASK_QUESTION_INTRO') ? TEXT_CZ8_ASK_QUESTION_INTR
         <div class="row g-4">
             <div class="col-lg-4">
                 <div class="card border rounded-4 p-4 h-100">
-                    <a href="<?= zen_output_string_protected(zen_href_link(zen_get_info_page($pId), 'products_id=' . $pId, 'SSL')) ?>" class="d-block text-center text-decoration-none mb-3">
+                    <a href="<?= htmlspecialchars((string)zen_href_link(zen_get_info_page($pId), 'products_id=' . $pId, 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" class="d-block text-center text-decoration-none mb-3">
                         <?php if ($pImage !== '') { ?>
                             <img src="<?= zen_output_string_protected($imgBase . ltrim($pImage, '/')) ?>"
                                  alt="<?= zen_output_string_protected($pName) ?>"

@@ -57,7 +57,7 @@ $cz8NavLabel = defined('TEXT_CZ8_CHECKOUT_STEPS_LABEL') ? TEXT_CZ8_CHECKOUT_STEP
         ?>
             <li class="d-flex align-items-center gap-2<?= $isCurrent ? ' active' : '' ?>"<?= $isCurrent ? ' aria-current="step"' : '' ?>>
                 <?php if ($isCompleted && $cz8ActiveOrder <= 4) { ?>
-                    <a class="d-inline-flex align-items-center gap-2 text-decoration-none <?= zen_output_string_protected($textClass) ?>" href="<?= zen_output_string_protected($step['href']) ?>">
+                    <a class="d-inline-flex align-items-center gap-2 text-decoration-none <?= zen_output_string_protected($textClass) ?>" href="<?= htmlspecialchars((string)$step['href'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <span class="d-inline-flex align-items-center justify-content-center rounded-circle fs-xs fw-semibold <?= zen_output_string_protected($badgeClass) ?>" style="width: 1.75rem; height: 1.75rem;">
                             <i class="ci-check" aria-hidden="true"></i>
                         </span>

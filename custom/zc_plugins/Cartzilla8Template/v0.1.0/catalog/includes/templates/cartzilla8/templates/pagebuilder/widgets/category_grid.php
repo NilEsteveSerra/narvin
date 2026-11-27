@@ -12,6 +12,7 @@ $esc = static function (mixed $v): string {
     }
     return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
+$escUrl = static fn (mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
 
 $categories = isset($data['categories']) && is_array($data['categories']) ? $data['categories'] : [];
 $mode = ($data['display_mode'] ?? 'grid') === 'carousel' ? 'carousel' : 'grid';
@@ -26,7 +27,7 @@ $rowColsClass = match ($cols) {
     default => 'row-cols-2 row-cols-md-3 row-cols-lg-4',
 };
 
-$renderCatCard = static function (array $category) use ($showCounts, $esc): string {
+$renderCatCard = static function (array $category) use ($showCounts, $esc, $escUrl): string {
     $url = (string)($category['url'] ?? '#');
     $name = (string)($category['name'] ?? '');
     $img = (string)($category['image'] ?? '');
@@ -35,7 +36,7 @@ $renderCatCard = static function (array $category) use ($showCounts, $esc): stri
 
     ob_start();
     ?>
-    <a href="<?= $esc($url) ?>" class="card h-100 border-0 bg-body-tertiary rounded-4 text-decoration-none hover-effect-scale animate-underline">
+    <a href="<?= $escUrl($url) ?>" class="card h-100 border-0 bg-body-tertiary rounded-4 text-decoration-none hover-effect-scale animate-underline">
         <div class="card-body d-flex flex-column align-items-center text-center p-3 p-sm-4">
             <div class="ratio ratio-4x3 w-100 mb-3 rounded-3 overflow-hidden d-flex align-items-center justify-content-center bg-body">
                 <?php if ($img !== '') { ?>

@@ -46,7 +46,7 @@ $writeReviewLabel = defined('TEXT_CZ8_WRITE_REVIEW') ? TEXT_CZ8_WRITE_REVIEW : (
                     if ($pid > 0) {
                         $buyLink = (function_exists('zen_has_product_attributes') && zen_has_product_attributes($pid))
                             ? ''
-                            : '<a class="btn btn-primary" href="' . zen_output_string_protected(zen_href_link((string)($_GET['main_page'] ?? FILENAME_PRODUCT_REVIEWS_INFO), zen_get_all_get_params(['action', 'reviews_id']) . 'action=buy_now')) . '">' . zen_output_string_protected(defined('BUTTON_IN_CART_ALT') ? BUTTON_IN_CART_ALT : 'Add to Cart') . '</a>';
+                            : '<a class="btn btn-primary" href="' . htmlspecialchars((string)zen_href_link((string)($_GET['main_page'] ?? FILENAME_PRODUCT_REVIEWS_INFO), zen_get_all_get_params(['action', 'reviews_id']) . 'action=buy_now'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . '">' . zen_output_string_protected(defined('BUTTON_IN_CART_ALT') ? BUTTON_IN_CART_ALT : 'Add to Cart') . '</a>';
                         $buyBtnHtml = function_exists('zen_get_buy_now_button') ? zen_get_buy_now_button($pid, $buyLink, '') : $buyLink;
                         if ($buyBtnHtml !== '') {
                             echo '<div class="buttonRow">' . $buyBtnHtml . '</div>';
@@ -58,19 +58,19 @@ $writeReviewLabel = defined('TEXT_CZ8_WRITE_REVIEW') ? TEXT_CZ8_WRITE_REVIEW : (
                     }
                     ?>
                     <div id="reviewsInfoDefaultProductPageLink" class="buttonRow">
-                        <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(zen_get_info_page($pid), zen_get_all_get_params(['reviews_id']))) ?>">
+                        <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(zen_get_info_page($pid), zen_get_all_get_params(['reviews_id'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                             <?= zen_output_string_protected($detailsLabel) ?>
                         </a>
                     </div>
                     <?php if ($moreReviewsCount > 1 && defined('FILENAME_PRODUCT_REVIEWS')) { ?>
                         <div id="reviewsInfoDefaultReviewsListingLink" class="buttonRow">
-                            <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PRODUCT_REVIEWS, zen_get_all_get_params(['reviews_id']))) ?>">
+                            <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PRODUCT_REVIEWS, zen_get_all_get_params(['reviews_id'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected($moreReviewsLabel) ?>
                             </a>
                         </div>
                     <?php } ?>
                     <div class="buttonRow">
-                        <a class="btn btn-outline-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PRODUCT_REVIEWS_WRITE, zen_get_all_get_params(['reviews_id']))) ?>">
+                        <a class="btn btn-outline-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PRODUCT_REVIEWS_WRITE, zen_get_all_get_params(['reviews_id'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                             <i class="ci-edit me-1" aria-hidden="true"></i>
                             <span><?= zen_output_string_protected($writeReviewLabel) ?></span>
                         </a>

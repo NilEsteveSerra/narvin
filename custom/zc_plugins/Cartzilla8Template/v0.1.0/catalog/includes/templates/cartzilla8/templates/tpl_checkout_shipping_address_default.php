@@ -73,7 +73,7 @@ $cz8MaxEntries = (int)zen_config('MAX_ADDRESS_BOOK_ENTRIES');
             <strong><?= TITLE_CONTINUE_CHECKOUT_PROCEDURE ?></strong><br><?= TEXT_CONTINUE_CHECKOUT_PROCEDURE ?>
         </div>
         <?php if (!empty($process)) { ?>
-            <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CHECKOUT_SHIPPING_ADDRESS, '', 'SSL')) ?>">
+            <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CHECKOUT_SHIPPING_ADDRESS, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <?= zen_output_string_protected(defined('BUTTON_BACK_ALT') ? BUTTON_BACK_ALT : 'Back') ?>
             </a>
         <?php } ?>

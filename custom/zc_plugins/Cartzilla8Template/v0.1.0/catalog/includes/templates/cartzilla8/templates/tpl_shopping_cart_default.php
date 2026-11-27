@@ -105,11 +105,11 @@ $cz8Shipping = ShippingProgress::resolve(
                                 <tr class="<?= zen_output_string_protected((string)($product['rowClass'] ?? '')) ?>">
                                     <td class="cartProductDisplay py-3">
                                         <div class="d-flex align-items-start gap-3">
-                                            <a href="<?= zen_output_string_protected((string)$product['linkProductsName']) ?>" class="flex-shrink-0 cartImage">
+                                            <a href="<?= htmlspecialchars((string)(string)$product['linkProductsName'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" class="flex-shrink-0 cartImage">
                                                 <?= $product['productsImage'] ?>
                                             </a>
                                             <div class="min-w-0">
-                                                <a href="<?= zen_output_string_protected((string)$product['linkProductsName']) ?>" class="cartProdTitle d-block fw-semibold text-body-emphasis text-decoration-none mb-1">
+                                                <a href="<?= htmlspecialchars((string)(string)$product['linkProductsName'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" class="cartProdTitle d-block fw-semibold text-body-emphasis text-decoration-none mb-1">
                                                     <?= $product['productsName'] ?>
                                                 </a>
                                                 <?php if (!empty($product['flagStockCheck'])) { ?>
@@ -158,7 +158,7 @@ $cz8Shipping = ShippingProgress::resolve(
                                         <div class="d-inline-flex align-items-center gap-2">
                                             <?php if (!empty($product['buttonDelete'])) { ?>
                                                 <a class="btn btn-icon btn-sm btn-outline-danger rounded-circle"
-                                                   href="<?= zen_output_string_protected(zen_href_link(FILENAME_SHOPPING_CART, 'action=remove_product&product_id=' . $product['id'])) ?>"
+                                                   href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SHOPPING_CART, 'action=remove_product&product_id=' . $product['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
                                                    aria-label="<?= zen_output_string_protected(defined('ICON_TRASH_ALT') ? ICON_TRASH_ALT : 'Remove') ?>">
                                                     <i class="ci-trash" aria-hidden="true"></i>
                                                 </a>
@@ -196,7 +196,7 @@ $cz8Shipping = ShippingProgress::resolve(
                 <?php if (isset($tplSetting) && $tplSetting->SHOW_SHIPPING_ESTIMATOR_BUTTON === '1') { ?>
                     <div class="mt-3">
                         <a class="btn btn-outline-secondary btn-sm"
-                           href="<?= zen_output_string_protected(zen_href_link(FILENAME_POPUP_SHIPPING_ESTIMATOR, '', 'SSL')) ?>"
+                           href="<?= htmlspecialchars((string)zen_href_link(FILENAME_POPUP_SHIPPING_ESTIMATOR, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
                            data-cz8-popup-window="1">
                             <i class="ci-delivery me-1" aria-hidden="true"></i>
                             <?= zen_output_string_protected(defined('BUTTON_SHIPPING_ESTIMATOR_ALT') ? BUTTON_SHIPPING_ESTIMATOR_ALT : 'Estimate Shipping') ?>
@@ -225,7 +225,7 @@ $cz8Shipping = ShippingProgress::resolve(
                         <span><?= $cartShowTotal ?></span>
                     </div>
                     <div class="d-grid gap-2">
-                        <a class="btn btn-lg btn-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL')) ?>">
+                        <a class="btn btn-lg btn-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CHECKOUT_SHIPPING, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                             <span><?= zen_output_string_protected(defined('BUTTON_CHECKOUT_ALT') ? BUTTON_CHECKOUT_ALT : 'Checkout') ?></span>
                             <i class="ci-chevron-right ms-1" aria-hidden="true"></i>
                         </a>
@@ -250,7 +250,7 @@ $cz8Shipping = ShippingProgress::resolve(
             <h1 id="cartEmptyText" class="h3 mb-2"><?= TEXT_CART_EMPTY ?></h1>
             <p class="text-body-secondary mb-4"><?= zen_output_string_protected(defined('TEXT_CZ8_CART_EMPTY_HINT') ? TEXT_CZ8_CART_EMPTY_HINT : 'Explore our catalog and add items to your cart.') ?></p>
             <div>
-                <a class="btn btn-primary btn-lg rounded-pill px-4" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT)) ?>">
+                <a class="btn btn-primary btn-lg rounded-pill px-4" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <?= zen_output_string_protected(defined('TEXT_CZ8_CONTINUE_SHOPPING') ? TEXT_CZ8_CONTINUE_SHOPPING : 'Continue shopping') ?>
                 </a>
             </div>

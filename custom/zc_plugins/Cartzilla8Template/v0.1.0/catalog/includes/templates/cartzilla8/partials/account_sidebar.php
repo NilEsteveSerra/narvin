@@ -109,13 +109,13 @@ if (defined('FILENAME_ORDER_STATUS')) {
                 <?php foreach ($cz8AccountLinks as $item) {
                     $isActive = in_array($cz8CurrentPage, $item['pages'], true);
                 ?>
-                    <a class="list-group-item list-group-item-action d-flex align-items-center<?= $isActive ? ' active pe-none' : '' ?>" href="<?= zen_output_string_protected($item['href']) ?>"<?= $isActive ? ' aria-current="page"' : '' ?>>
+                    <a class="list-group-item list-group-item-action d-flex align-items-center<?= $isActive ? ' active pe-none' : '' ?>" href="<?= htmlspecialchars((string)$item['href'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"<?= $isActive ? ' aria-current="page"' : '' ?>>
                         <i class="<?= zen_output_string_protected($item['icon']) ?> fs-base opacity-75 me-2" aria-hidden="true"></i>
                         <span><?= zen_output_string_protected($item['label']) ?></span>
                     </a>
                 <?php } ?>
                 <div class="border-top my-2"></div>
-                <a class="list-group-item list-group-item-action d-flex align-items-center text-danger" href="<?= zen_output_string_protected(zen_href_link(FILENAME_LOGOFF, '', 'SSL')) ?>">
+                <a class="list-group-item list-group-item-action d-flex align-items-center text-danger" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_LOGOFF, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <i class="ci-log-out fs-base opacity-75 me-2" aria-hidden="true"></i>
                     <span><?= zen_output_string_protected(defined('TEXT_CZ8_SIGN_OUT') ? TEXT_CZ8_SIGN_OUT : 'Sign out') ?></span>
                 </a>

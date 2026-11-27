@@ -23,7 +23,7 @@ $medHeight = isset($tplSetting->MEDIUM_IMAGE_HEIGHT) ? (int)$tplSetting->MEDIUM_
 ?>
 <div id="productMainImage" class="position-relative bg-body-tertiary rounded-4 p-3 p-md-4 text-center overflow-hidden">
     <?php if ($mainMedium !== '') { ?>
-        <a href="<?= zen_output_string_protected($mainLarge) ?>"
+        <a href="<?= htmlspecialchars((string)$mainLarge, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
            data-glightbox="product-gallery"
            data-gallery="product-gallery"
            data-title="<?= zen_output_string_protected($pName) ?>"

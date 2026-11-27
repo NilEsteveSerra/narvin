@@ -36,7 +36,7 @@ $mfgOptions = (empty($skip_manufacturers) && function_exists('zen_get_manufactur
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
                 <h1 id="searchDefaultHeading" class="h2 mb-0"><?= zen_output_string_protected(defined('HEADING_TITLE_1') ? HEADING_TITLE_1 : 'Search') ?></h1>
                 <?php if (defined('FILENAME_POPUP_SEARCH_HELP') && defined('TEXT_SEARCH_HELP_LINK')) { ?>
-                <a href="<?= zen_output_string_protected(zen_href_link(FILENAME_POPUP_SEARCH_HELP)) ?>" target="_blank" rel="noopener" class="fs-sm text-decoration-none d-inline-flex align-items-center gap-1">
+                <a href="<?= htmlspecialchars((string)zen_href_link(FILENAME_POPUP_SEARCH_HELP), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" target="_blank" rel="noopener" class="fs-sm text-decoration-none d-inline-flex align-items-center gap-1">
                     <i class="ci-help-circle" aria-hidden="true"></i>
                     <span><?= zen_output_string_protected(TEXT_SEARCH_HELP_LINK) ?></span>
                 </a>
@@ -136,7 +136,7 @@ $mfgOptions = (empty($skip_manufacturers) && function_exists('zen_get_manufactur
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-2">
-                    <a class="btn btn-outline-secondary rounded-pill px-4" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT)) ?>">
+                    <a class="btn btn-outline-secondary rounded-pill px-4" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <i class="ci-arrow-left me-2" aria-hidden="true"></i><?= zen_output_string_protected(defined('BUTTON_BACK_ALT') ? BUTTON_BACK_ALT : 'Back') ?>
                     </a>
                     <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5">

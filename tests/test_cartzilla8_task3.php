@@ -106,7 +106,7 @@ if (!function_exists('zen_href_link')) {
     function zen_href_link(string $page = '', string $parameters = '', string $connection = 'NONSSL'): string
     {
         $qs = $parameters !== '' ? '&' . ltrim($parameters, '&') : '';
-        return 'index.php?main_page=' . $page . $qs;
+        return str_replace('&', '&amp;', 'index.php?main_page=' . $page . $qs);
     }
 }
 if (!function_exists('zen_output_string_protected')) {
@@ -425,8 +425,9 @@ $assert(
     $resAttr['ok'] === false
     && ($resAttr['requires_attributes'] ?? false) === true
     && !empty($resAttr['redirect_url'])
+    && !str_contains((string)$resAttr['redirect_url'], '&amp;')
     && $_SESSION['cart']->count_contents() === 0,
-    'cartAdd on product with attributes returns requires_attributes=true + redirect_url without adding to cart'
+    'cartAdd on product with attributes returns requires_attributes=true + clean & redirect_url without adding to cart'
 );
 
 // 2a-ii. Crafted invalid attribute keys (e.g. id[invalid]=1) must still trigger requires_attributes guard
@@ -524,7 +525,12 @@ $assert(
 // 3b. quickView returns product or 404
 $_GET = ['products_id' => 42];
 $resQv = $ajax->quickView();
-$assert($resQv['ok'] === true && ($resQv['product']['id'] ?? 0) === 42, 'quickView returns product metadata for valid product_id');
+$assert(
+    $resQv['ok'] === true
+    && ($resQv['product']['id'] ?? 0) === 42
+    && !str_contains((string)($resQv['product']['url'] ?? ''), '&amp;'),
+    'quickView returns product metadata and non-HTML-encoded URL for valid product_id'
+);
 
 // 4. Button Observer checks
 $GLOBALS['template_dir'] = 'cartzilla8';

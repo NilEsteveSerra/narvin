@@ -45,7 +45,7 @@ $showAccountLinks = isset($tplSetting) && is_object($tplSetting) && ($tplSetting
             <?= '</form>' ?>
 
             <div class="d-flex flex-wrap justify-content-center gap-2">
-                <a class="btn btn-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT)) ?>">
+                <a class="btn btn-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <i class="ci-home me-2" aria-hidden="true"></i>
                     <?= zen_output_string_protected($homeLabel) ?>
                 </a>
@@ -73,14 +73,14 @@ $showAccountLinks = isset($tplSetting) && is_object($tplSetting) && ($tplSetting
                 <h2 class="h6 border-bottom pb-2 mb-3"><?= zen_output_string_protected(defined('TEXT_CZ8_SITEMAP_SHOP_ACCOUNT') ? TEXT_CZ8_SITEMAP_SHOP_ACCOUNT : 'Shop & Account') ?></h2>
                 <ul class="list-unstyled vstack gap-2 fs-sm mb-0">
                     <?php if ($showAccountLinks) { ?>
-                        <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT)) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ACCOUNT)) ?></a></li>
-                        <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_SHOPPING_CART)) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_SHOPPING_CART)) ?></a></li>
-                        <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CHECKOUT_SHIPPING)) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_CHECKOUT_SHIPPING)) ?></a></li>
+                        <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ACCOUNT)) ?></a></li>
+                        <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SHOPPING_CART), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_SHOPPING_CART)) ?></a></li>
+                        <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CHECKOUT_SHIPPING), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_CHECKOUT_SHIPPING)) ?></a></li>
                     <?php } ?>
-                    <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_SEARCH)) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ADVANCED_SEARCH)) ?></a></li>
-                    <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PRODUCTS_NEW)) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_PRODUCTS_NEW)) ?></a></li>
-                    <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_SPECIALS)) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_SPECIALS)) ?></a></li>
-                    <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_REVIEWS)) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_REVIEWS)) ?></a></li>
+                    <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SEARCH), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ADVANCED_SEARCH)) ?></a></li>
+                    <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PRODUCTS_NEW), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_PRODUCTS_NEW)) ?></a></li>
+                    <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SPECIALS), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_SPECIALS)) ?></a></li>
+                    <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_REVIEWS), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_REVIEWS)) ?></a></li>
                 </ul>
             </div>
         </div>
@@ -89,10 +89,10 @@ $showAccountLinks = isset($tplSetting) && is_object($tplSetting) && ($tplSetting
             <div class="card border rounded-4 p-4 h-100">
                 <h2 class="h6 border-bottom pb-2 mb-3"><?= zen_output_string_protected(strip_tags((string)(defined('BOX_HEADING_INFORMATION') ? BOX_HEADING_INFORMATION : 'Information'))) ?></h2>
                 <ul class="list-unstyled vstack gap-2 fs-sm mb-0">
-                    <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_SHIPPING)) ?>"><?= zen_output_string_protected(strip_tags((string)BOX_INFORMATION_SHIPPING)) ?></a></li>
-                    <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PRIVACY)) ?>"><?= zen_output_string_protected(strip_tags((string)BOX_INFORMATION_PRIVACY)) ?></a></li>
-                    <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CONDITIONS)) ?>"><?= zen_output_string_protected(strip_tags((string)BOX_INFORMATION_CONDITIONS)) ?></a></li>
-                    <li><a class="text-body text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CONTACT_US)) ?>"><?= zen_output_string_protected(strip_tags((string)BOX_INFORMATION_CONTACT)) ?></a></li>
+                    <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SHIPPING), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)BOX_INFORMATION_SHIPPING)) ?></a></li>
+                    <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PRIVACY), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)BOX_INFORMATION_PRIVACY)) ?></a></li>
+                    <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CONDITIONS), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)BOX_INFORMATION_CONDITIONS)) ?></a></li>
+                    <li><a class="text-body text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CONTACT_US), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)BOX_INFORMATION_CONTACT)) ?></a></li>
                 </ul>
             </div>
         </div>

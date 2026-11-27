@@ -41,7 +41,7 @@ $cz8TemplateBase = dirname(__DIR__) . '/';
                                     <div><strong><?= TEXT_ORDER_COST ?></strong> <?= strip_tags((string)$history['order_total']) ?></div>
                                 </div>
                                 <div class="col-md-3 text-md-end">
-                                    <a class="btn btn-sm btn-outline-primary" href="<?= zen_output_string_protected($viewUrl) ?>">
+                                    <a class="btn btn-sm btn-outline-primary" href="<?= htmlspecialchars((string)$viewUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                         <?= zen_output_string_protected(defined('BUTTON_VIEW_SMALL_ALT') ? BUTTON_VIEW_SMALL_ALT : 'View') ?>
                                     </a>
                                 </div>
@@ -68,7 +68,7 @@ $cz8TemplateBase = dirname(__DIR__) . '/';
             <?php } ?>
 
             <div class="mt-4">
-                <a class="btn btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT, '', 'SSL')) ?>">
+                <a class="btn btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <i class="ci-arrow-left me-1" aria-hidden="true"></i>
                     <?= zen_output_string_protected(defined('BUTTON_BACK_ALT') ? BUTTON_BACK_ALT : 'Back') ?>
                 </a>

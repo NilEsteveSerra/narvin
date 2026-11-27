@@ -39,7 +39,7 @@ $playLabel = defined('TEXT_CZ8_PLAY_MEDIA') ? TEXT_CZ8_PLAY_MEDIA : 'Open media 
                             $clipHref = zen_href_link($mediaDir . ltrim($clipFile, '/'), '', 'NONSSL', false, true, true);
                         ?>
                             <li class="list-group-item d-flex align-items-center justify-content-between gap-2 py-2 px-3 mediaTypeLink">
-                                <a href="<?= zen_output_string_protected($clipHref) ?>"
+                                <a href="<?= htmlspecialchars((string)$clipHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    class="d-inline-flex align-items-center gap-2 text-decoration-none fw-medium">

@@ -42,7 +42,7 @@ if (empty($numberOfDownloads) || (int)$numberOfDownloads < 1) {
                     <tr class="tableRow">
                         <?php if (!empty($file['is_downloadable'])) { ?>
                             <td class="downloadProductNameLink fw-medium">
-                                <a href="<?= zen_output_string_protected((string)$file['link_url']) ?>" download="<?= zen_output_string_protected((string)$file['filename']) ?>">
+                                <a href="<?= htmlspecialchars((string)(string)$file['link_url'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" download="<?= zen_output_string_protected((string)$file['filename']) ?>">
                                     <?= zen_output_string_protected((string)$file['products_name']) ?>
                                 </a>
                             </td>
@@ -56,7 +56,7 @@ if (empty($numberOfDownloads) || (int)$numberOfDownloads < 1) {
                         <td class="downloadButton text-end text-nowrap">
                             <?php if (!empty($file['is_downloadable'])) { ?>
                                 <a class="btn btn-sm btn-primary"
-                                   href="<?= zen_output_string_protected((string)$file['link_url']) ?>"
+                                   href="<?= htmlspecialchars((string)(string)$file['link_url'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"
                                    download="<?= zen_output_string_protected((string)$file['filename']) ?>">
                                     <i class="ci-download me-1" aria-hidden="true"></i>
                                     <?= zen_output_string_protected(defined('BUTTON_DOWNLOAD_ALT') ? BUTTON_DOWNLOAD_ALT : 'Download') ?>
@@ -72,7 +72,7 @@ if (empty($numberOfDownloads) || (int)$numberOfDownloads < 1) {
     </div>
     <?php if (!empty($show_footer_link_to_my_account)) { ?>
         <p class="fs-sm text-body-secondary mt-3 mb-0">
-            <?php printf(FOOTER_DOWNLOAD, '<a href="' . zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT, '', 'SSL')) . '">' . HEADER_TITLE_MY_ACCOUNT . '</a>'); ?>
+            <?php printf(FOOTER_DOWNLOAD, '<a href="' . htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . '">' . HEADER_TITLE_MY_ACCOUNT . '</a>'); ?>
         </p>
     <?php } ?>
 </div>

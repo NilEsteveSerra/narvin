@@ -27,11 +27,11 @@ if (!defined('IS_ADMIN_FLAG')) {
                             <h3 class="addressBookDefaultName h6 mb-2"><?= zen_output_string_protected($addresses['firstname'] . ' ' . $addresses['lastname']) ?></h3>
                             <address class="fs-sm text-body-secondary mb-3"><?= zen_address_format($addresses['format_id'], $addresses['address'], true, ' ', '<br>') ?></address>
                             <div class="d-flex flex-wrap gap-2">
-                                <a class="btn btn-sm btn-outline-secondary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, 'edit=' . (int)$addresses['address_book_id'], 'SSL')) ?>">
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, 'edit=' . (int)$addresses['address_book_id'], 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <i class="ci-edit me-1" aria-hidden="true"></i>
                                     <?= zen_output_string_protected(defined('BUTTON_EDIT_SMALL_ALT') ? BUTTON_EDIT_SMALL_ALT : 'Edit') ?>
                                 </a>
-                                <a class="btn btn-sm btn-outline-danger" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, 'delete=' . (int)$addresses['address_book_id'], 'SSL')) ?>">
+                                <a class="btn btn-sm btn-outline-danger" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ADDRESS_BOOK_PROCESS, 'delete=' . (int)$addresses['address_book_id'], 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <i class="ci-trash me-1" aria-hidden="true"></i>
                                     <?= zen_output_string_protected(defined('BUTTON_DELETE_ALT') ? BUTTON_DELETE_ALT : 'Delete') ?>
                                 </a>
@@ -43,7 +43,7 @@ if (!defined('IS_ADMIN_FLAG')) {
         </div>
 
         <div class="d-flex justify-content-end">
-            <a class="btn btn-lg btn-primary" href="<?= zen_output_string_protected((string)$origin_href) ?>">
+            <a class="btn btn-lg btn-primary" href="<?= htmlspecialchars((string)(string)$origin_href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <?= zen_output_string_protected(defined('BUTTON_CONTINUE_ALT') ? BUTTON_CONTINUE_ALT : 'Continue') ?>
                 <i class="ci-chevron-right ms-1" aria-hidden="true"></i>
             </a>

@@ -37,7 +37,7 @@ if ($cz8CatRows !== []) {
         $hasImg = $rawImg !== '' && $rawImg !== 'pixel_trans.gif';
     ?>
     <div class="col">
-        <a href="<?= zen_output_string_protected($href) ?>" class="card h-100 border-0 bg-body-tertiary rounded-4 text-decoration-none hover-effect-scale animate-underline">
+        <a href="<?= htmlspecialchars((string)$href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" class="card h-100 border-0 bg-body-tertiary rounded-4 text-decoration-none hover-effect-scale animate-underline">
             <div class="card-body d-flex flex-column align-items-center text-center p-3 p-sm-4">
                 <div class="ratio ratio-4x3 w-100 mb-3 rounded-3 overflow-hidden d-flex align-items-center justify-content-center bg-body">
                     <?php if ($hasImg) { ?>

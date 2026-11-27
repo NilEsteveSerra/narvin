@@ -47,7 +47,7 @@ if ($cartObj && $cartCount > 0) {
 
     if (defined('FILENAME_SHOPPING_CART')) {
         $content .= '<div class="d-grid gap-2 mt-3">'
-            . '<a class="btn btn-primary btn-sm rounded-pill" href="' . cz8_esc(zen_href_link(FILENAME_SHOPPING_CART)) . '">' . cz8_esc($viewCartLabel) . '</a>'
+            . '<a class="btn btn-primary btn-sm rounded-pill" href="' . cz8_esc_url(zen_href_link(FILENAME_SHOPPING_CART)) . '">' . cz8_esc($viewCartLabel) . '</a>'
             . '</div>';
     }
 } else {
@@ -62,7 +62,7 @@ if (!empty($gv_balance) && isset($currencies) && is_object($currencies) && defin
     $gvBtnLabel = defined('BUTTON_SEND_A_GIFT_CERT_ALT') ? (string)BUTTON_SEND_A_GIFT_CERT_ALT : 'Send Gift Certificate';
     $content .= '<div class="mt-3 pt-3 border-top d-flex flex-column gap-2">'
         . '<div id="cartBoxVoucherBalance" class="fs-xs text-body-secondary">' . cz8_esc($gvLabel . $currencies->format($gv_balance)) . '</div>'
-        . '<a id="cartBoxGVButton" class="btn btn-outline-secondary btn-sm" href="' . cz8_esc(zen_href_link(FILENAME_GV_SEND, '', 'SSL')) . '">' . cz8_esc($gvBtnLabel) . '</a>'
+        . '<a id="cartBoxGVButton" class="btn btn-outline-secondary btn-sm" href="' . cz8_esc_url(zen_href_link(FILENAME_GV_SEND, '', 'SSL')) . '">' . cz8_esc($gvBtnLabel) . '</a>'
         . '</div>';
 }
 

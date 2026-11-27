@@ -49,7 +49,7 @@ $cz8SearchBackParams = function_exists('zen_get_all_get_params') ? zen_get_all_g
 
     <div class="mt-4">
         <a class="btn btn-outline-secondary rounded-pill px-4"
-           href="<?= zen_output_string_protected(zen_href_link(FILENAME_SEARCH, $cz8SearchBackParams, 'NONSSL', true, false)) ?>">
+           href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SEARCH, $cz8SearchBackParams, 'NONSSL', true, false), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
             <i class="ci-arrow-left me-2" aria-hidden="true"></i><?= zen_output_string_protected(defined('TEXT_CZ8_NEW_SEARCH') ? TEXT_CZ8_NEW_SEARCH : (defined('BUTTON_BACK_ALT') ? BUTTON_BACK_ALT : 'Back')) ?>
         </a>
     </div>

@@ -26,7 +26,7 @@ $statusDisplay = (string)($status_display ?? '');
                 <?= zen_output_string_protected(strip_tags($statusDisplay)) ?>
             </div>
             <div class="buttonRow forward d-flex justify-content-center">
-                <a class="btn btn-primary" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT, '', 'SSL')) ?>">
+                <a class="btn btn-primary" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <?= zen_output_string_protected(defined('BUTTON_CONTINUE_SHOPPING_ALT') ? BUTTON_CONTINUE_SHOPPING_ALT : 'Continue Shopping') ?>
                 </a>
             </div>
@@ -37,7 +37,7 @@ $statusDisplay = (string)($status_display ?? '');
                     : (string)(defined('UNSUBSCRIBE_TEXT_INFORMATION') ? UNSUBSCRIBE_TEXT_INFORMATION : '') ?>
             </div>
             <div class="buttonRow forward d-flex justify-content-center">
-                <a class="btn btn-outline-danger" href="<?= zen_output_string_protected(zen_href_link(FILENAME_UNSUBSCRIBE, 'addr=' . rawurlencode($addr) . '&action=unsubscribe', 'SSL')) ?>">
+                <a class="btn btn-outline-danger" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_UNSUBSCRIBE, 'addr=' . rawurlencode($addr) . '&action=unsubscribe', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                     <?= zen_output_string_protected(defined('BUTTON_UNSUBSCRIBE') ? BUTTON_UNSUBSCRIBE : 'Unsubscribe') ?>
                 </a>
             </div>

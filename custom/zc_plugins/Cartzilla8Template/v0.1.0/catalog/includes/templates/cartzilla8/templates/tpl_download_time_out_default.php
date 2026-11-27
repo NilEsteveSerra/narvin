@@ -34,7 +34,7 @@ $ctaLabel = zen_is_logged_in()
         </div>
 
         <div class="d-flex justify-content-center">
-            <a class="btn btn-primary" href="<?= zen_output_string_protected($ctaHref) ?>">
+            <a class="btn btn-primary" href="<?= htmlspecialchars((string)$ctaHref, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                 <?= zen_output_string_protected($ctaLabel) ?>
             </a>
         </div>

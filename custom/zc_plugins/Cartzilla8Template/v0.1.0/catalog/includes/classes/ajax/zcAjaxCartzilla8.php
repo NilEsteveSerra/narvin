@@ -79,7 +79,7 @@ class zcAjaxCartzilla8 extends base
         if ($sanitizedAttrs === [] && function_exists('zen_has_product_attributes') && zen_has_product_attributes($pid)) {
             $infoPage = function_exists('zen_get_info_page') ? zen_get_info_page($pid) : 'product_info';
             $redirectUrl = function_exists('zen_href_link')
-                ? zen_href_link($infoPage, 'products_id=' . $pid)
+                ? $this->normalizeJsonUrl((string)zen_href_link($infoPage, 'products_id=' . $pid))
                 : ('index.php?main_page=' . $infoPage . '&products_id=' . $pid);
 
             return array_merge([
@@ -227,7 +227,7 @@ class zcAjaxCartzilla8 extends base
                 $pid = (int)$row['products_id'];
                 $infoPage = function_exists('zen_get_info_page') ? zen_get_info_page($pid) : 'product_info';
                 $url = function_exists('zen_href_link')
-                    ? zen_href_link($infoPage, 'products_id=' . $pid)
+                    ? $this->normalizeJsonUrl((string)zen_href_link($infoPage, 'products_id=' . $pid))
                     : ('index.php?main_page=' . $infoPage . '&products_id=' . $pid);
                 $image = trim((string)($row['products_image'] ?? ''));
                 $imageSrc = $image !== '' ? $this->catalogAssetPrefix() . ltrim($image, '/') : '';
@@ -287,7 +287,7 @@ class zcAjaxCartzilla8 extends base
         $row = $res->fields;
         $infoPage = function_exists('zen_get_info_page') ? zen_get_info_page($pid) : 'product_info';
         $url = function_exists('zen_href_link')
-            ? zen_href_link($infoPage, 'products_id=' . $pid)
+            ? $this->normalizeJsonUrl((string)zen_href_link($infoPage, 'products_id=' . $pid))
             : ('index.php?main_page=' . $infoPage . '&products_id=' . $pid);
         $image = trim((string)($row['products_image'] ?? ''));
         $imageSrc = $image !== '' ? $this->catalogAssetPrefix() . ltrim($image, '/') : '';
@@ -484,7 +484,7 @@ class zcAjaxCartzilla8 extends base
                     $image = trim((string)($item['image'] ?? ''));
                     $infoPage = function_exists('zen_get_info_page') ? zen_get_info_page($pid) : 'product_info';
                     $url = function_exists('zen_href_link')
-                        ? zen_href_link($infoPage, 'products_id=' . $pid)
+                        ? $this->normalizeJsonUrl((string)zen_href_link($infoPage, 'products_id=' . $pid))
                         : ('index.php?main_page=' . $infoPage . '&products_id=' . $pid);
 
                     $items[] = [
@@ -529,6 +529,11 @@ class zcAjaxCartzilla8 extends base
             return (string)$currencies->format($amount);
         }
         return '$' . number_format($amount, 2);
+    }
+
+    private function normalizeJsonUrl(string $url): string
+    {
+        return html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     private function catalogAssetPrefix(): string

@@ -138,21 +138,21 @@ if ((string)($tplSetting->DEFINE_PAGE_4_STATUS ?? '1') <= '1') {
                 <ul class="list-unstyled vstack gap-2 fs-sm mb-0">
                     <?php if ($showAccountLinks) { ?>
                         <li>
-                            <a class="fw-medium text-decoration-none d-flex align-items-center gap-2" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT, '', 'SSL')) ?>">
+                            <a class="fw-medium text-decoration-none d-flex align-items-center gap-2" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <i class="ci-user fs-xs text-primary" aria-hidden="true"></i>
                                 <span><?= zen_output_string_protected(strip_tags((string)PAGE_ACCOUNT)) ?></span>
                             </a>
                             <ul class="list-unstyled ps-4 mt-2 vstack gap-1">
-                                <li><a class="text-body-secondary text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT_EDIT, '', 'SSL')) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ACCOUNT_EDIT)) ?></a></li>
-                                <li><a class="text-body-secondary text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ADDRESS_BOOK, '', 'SSL')) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ADDRESS_BOOK)) ?></a></li>
-                                <li><a class="text-body-secondary text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT_HISTORY, '', 'SSL')) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ACCOUNT_HISTORY)) ?></a></li>
-                                <li><a class="text-body-secondary text-decoration-none" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT_NEWSLETTERS, '', 'SSL')) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ACCOUNT_NOTIFICATIONS)) ?></a></li>
+                                <li><a class="text-body-secondary text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT_EDIT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ACCOUNT_EDIT)) ?></a></li>
+                                <li><a class="text-body-secondary text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ADDRESS_BOOK, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ADDRESS_BOOK)) ?></a></li>
+                                <li><a class="text-body-secondary text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT_HISTORY, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ACCOUNT_HISTORY)) ?></a></li>
+                                <li><a class="text-body-secondary text-decoration-none" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT_NEWSLETTERS, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"><?= zen_output_string_protected(strip_tags((string)PAGE_ACCOUNT_NOTIFICATIONS)) ?></a></li>
                             </ul>
                         </li>
                     <?php } ?>
                     <?php foreach ($catalogLinks as $item) { ?>
                         <li>
-                            <a class="text-body text-decoration-none d-flex align-items-center gap-2" href="<?= zen_output_string_protected($item['href']) ?>">
+                            <a class="text-body text-decoration-none d-flex align-items-center gap-2" href="<?= htmlspecialchars((string)$item['href'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <i class="ci-chevron-right fs-xs text-body-tertiary" aria-hidden="true"></i>
                                 <span><?= zen_output_string_protected(strip_tags((string)$item['label'])) ?></span>
                             </a>
@@ -173,7 +173,7 @@ if ((string)($tplSetting->DEFINE_PAGE_4_STATUS ?? '1') <= '1') {
                         $attrs = !empty($item['new_window']) ? ' rel="noreferrer noopener" target="_blank"' : '';
                     ?>
                         <li>
-                            <a class="text-body text-decoration-none d-flex align-items-center gap-2" href="<?= zen_output_string_protected($item['href']) ?>"<?= $attrs ?>>
+                            <a class="text-body text-decoration-none d-flex align-items-center gap-2" href="<?= htmlspecialchars((string)$item['href'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"<?= $attrs ?>>
                                 <i class="ci-chevron-right fs-xs text-body-tertiary" aria-hidden="true"></i>
                                 <span><?= zen_output_string_protected((string)$item['label']) ?></span>
                             </a>
@@ -188,7 +188,7 @@ if ((string)($tplSetting->DEFINE_PAGE_4_STATUS ?? '1') <= '1') {
                             $attrs = $ezItem['new_window'] ? ' rel="noreferrer noopener" target="_blank"' : '';
                         ?>
                             <li>
-                                <a class="text-body text-decoration-none d-flex align-items-center gap-2" href="<?= zen_output_string_protected($ezItem['href']) ?>"<?= $attrs ?>>
+                                <a class="text-body text-decoration-none d-flex align-items-center gap-2" href="<?= htmlspecialchars((string)$ezItem['href'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>"<?= $attrs ?>>
                                     <i class="ci-chevron-right fs-xs text-body-tertiary" aria-hidden="true"></i>
                                     <span><?= zen_output_string_protected($ezItem['name']) ?></span>
                                 </a>

@@ -53,12 +53,12 @@ $cz8SpecialsLabel = defined('TEXT_CZ8_NAV_SPECIALS') ? TEXT_CZ8_NAV_SPECIALS : '
                 <?php } ?>
                 <p class="fs-lg text-body-secondary mb-4"><?= zen_output_string_protected($cz8HeroSubtitle) ?></p>
                 <div class="d-flex flex-wrap gap-3">
-                    <a class="btn btn-primary btn-lg rounded-pill px-4" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PRODUCTS_ALL)) ?>">
+                    <a class="btn btn-primary btn-lg rounded-pill px-4" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PRODUCTS_ALL), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <span><?= zen_output_string_protected($cz8ShopNowLabel) ?></span>
                         <i class="ci-arrow-right ms-2" aria-hidden="true"></i>
                     </a>
                     <?php if (defined('FILENAME_SPECIALS')) { ?>
-                    <a class="btn btn-outline-dark btn-lg rounded-pill px-4" href="<?= zen_output_string_protected(zen_href_link(FILENAME_SPECIALS)) ?>">
+                    <a class="btn btn-outline-dark btn-lg rounded-pill px-4" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SPECIALS), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                         <?= zen_output_string_protected($cz8SpecialsLabel) ?>
                     </a>
                     <?php } ?>

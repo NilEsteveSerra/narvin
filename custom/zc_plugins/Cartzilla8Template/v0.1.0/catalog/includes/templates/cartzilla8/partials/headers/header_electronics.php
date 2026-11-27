@@ -100,7 +100,7 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
                 <button type="button" class="navbar-toggler me-4 me-lg-0" data-bs-toggle="offcanvas" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-label="<?= zen_output_string_protected(defined('TEXT_CZ8_MENU') ? TEXT_CZ8_MENU : 'Menu') ?>">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <a href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT)) ?>" class="navbar-brand me-0 d-flex align-items-center gap-2">
+                <a href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" class="navbar-brand me-0 d-flex align-items-center gap-2">
                     <span class="d-none d-sm-inline-flex flex-shrink-0 text-primary">
                         <i class="ci-zap fs-4"></i>
                     </span>
@@ -111,7 +111,7 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
             <div class="col col-lg-9 d-flex align-items-center justify-content-end">
                 <!-- Desktop live search -->
                 <div class="position-relative flex-fill d-none d-lg-block pe-4 pe-xl-5 cz8-search-wrapper">
-                    <form action="<?= zen_output_string_protected(zen_href_link(FILENAME_SEARCH_RESULT)) ?>" method="get" class="position-relative">
+                    <form action="<?= htmlspecialchars((string)zen_href_link(FILENAME_SEARCH_RESULT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" method="get" class="position-relative">
                         <input type="hidden" name="main_page" value="<?= zen_output_string_protected(FILENAME_SEARCH_RESULT) ?>">
                         <i class="ci-search position-absolute top-50 translate-middle-y d-flex fs-lg text-white ms-3"></i>
                         <input type="search"
@@ -175,25 +175,25 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li>
-                                <a class="dropdown-item" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT, '', 'SSL')) ?>">
+                                <a class="dropdown-item" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <i class="ci-user opacity-75 me-2"></i><?= zen_output_string_protected(defined('TEXT_CZ8_MY_ACCOUNT') ? TEXT_CZ8_MY_ACCOUNT : 'Account') ?>
                                 </a>
                             </li>
                             <li>
-                                <a class="dropdown-item" href="<?= zen_output_string_protected(zen_href_link(FILENAME_ACCOUNT_HISTORY, '', 'SSL')) ?>">
+                                <a class="dropdown-item" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_ACCOUNT_HISTORY, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <i class="ci-layers opacity-75 me-2"></i><?= zen_output_string_protected(defined('TEXT_CZ8_ORDER_HISTORY') ? TEXT_CZ8_ORDER_HISTORY : 'Order history') ?>
                                 </a>
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
-                                <a class="dropdown-item" href="<?= zen_output_string_protected(zen_href_link(FILENAME_LOGOFF, '', 'SSL')) ?>">
+                                <a class="dropdown-item" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_LOGOFF, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <i class="ci-log-out opacity-75 me-2"></i><?= zen_output_string_protected(defined('TEXT_CZ8_SIGN_OUT') ? TEXT_CZ8_SIGN_OUT : 'Sign out') ?>
                                 </a>
                             </li>
                         </ul>
                     </div>
                     <?php } elseif (zen_config('STORE_STATUS') === '0') { ?>
-                    <a class="btn btn-icon btn-lg fs-lg btn-outline-secondary border-0 rounded-circle animate-shake" href="<?= zen_output_string_protected(zen_href_link(FILENAME_LOGIN, '', 'SSL')) ?>" aria-label="<?= zen_output_string_protected(defined('TEXT_CZ8_SIGN_IN') ? TEXT_CZ8_SIGN_IN : 'Sign in') ?>">
+                    <a class="btn btn-icon btn-lg fs-lg btn-outline-secondary border-0 rounded-circle animate-shake" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_LOGIN, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" aria-label="<?= zen_output_string_protected(defined('TEXT_CZ8_SIGN_IN') ? TEXT_CZ8_SIGN_IN : 'Sign in') ?>">
                         <i class="ci-user animate-target"></i>
                     </a>
                     <?php } ?>
@@ -209,7 +209,7 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
                         </span>
                     </button>
                     <?php } else { ?>
-                    <a class="btn btn-icon btn-lg btn-secondary position-relative rounded-circle ms-1" href="<?= zen_output_string_protected(zen_href_link(FILENAME_SHOPPING_CART)) ?>" aria-label="<?= zen_output_string_protected(defined('TEXT_CZ8_SHOPPING_CART') ? TEXT_CZ8_SHOPPING_CART : 'Shopping cart') ?>">
+                    <a class="btn btn-icon btn-lg btn-secondary position-relative rounded-circle ms-1" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SHOPPING_CART), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" aria-label="<?= zen_output_string_protected(defined('TEXT_CZ8_SHOPPING_CART') ? TEXT_CZ8_SHOPPING_CART : 'Shopping cart') ?>">
                         <span class="position-absolute top-0 start-100 mt-n1 ms-n3 badge text-bg-success border border-3 border-dark rounded-pill<?= $cz8CartCount <= 0 ? ' d-none' : '' ?>" data-cz8-cart-count>
                             <?= $cz8CartCount ?>
                         </span>
@@ -225,7 +225,7 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
     <!-- Mobile live search collapse -->
     <div class="collapse d-lg-none" id="searchBar">
         <div class="container pt-2 pb-3 cz8-search-wrapper">
-            <form action="<?= zen_output_string_protected(zen_href_link(FILENAME_SEARCH_RESULT)) ?>" method="get" class="position-relative">
+            <form action="<?= htmlspecialchars((string)zen_href_link(FILENAME_SEARCH_RESULT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>" method="get" class="position-relative">
                 <input type="hidden" name="main_page" value="<?= zen_output_string_protected(FILENAME_SEARCH_RESULT) ?>">
                 <i class="ci-search position-absolute top-50 translate-middle-y d-flex fs-lg text-white ms-3"></i>
                 <input type="search"
@@ -265,7 +265,7 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
                                 $children = $cz8SubCategories[$cid] ?? [];
                             ?>
                             <li class="<?= $children !== [] ? 'dropend' : '' ?>">
-                                <a class="dropdown-item d-flex align-items-center justify-content-between rounded py-2" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid)) ?>">
+                                <a class="dropdown-item d-flex align-items-center justify-content-between rounded py-2" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                     <span class="d-flex align-items-center gap-2">
                                         <?php if ($cat['image'] !== '') { ?>
                                             <img src="<?= zen_output_string_protected($cz8ImgPrefix . ltrim($cat['image'], '/')) ?>" width="24" height="24" alt="" class="rounded object-fit-contain" fetchpriority="low" loading="lazy">
@@ -280,7 +280,7 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
                                 <ul class="dropdown-menu p-3" style="min-width: 15rem">
                                     <?php foreach (array_slice($children, 0, 10) as $child) { ?>
                                     <li>
-                                        <a class="dropdown-item rounded py-1" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid . '_' . $child['id'])) ?>">
+                                        <a class="dropdown-item rounded py-1" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT, 'cPath=' . $cid . '_' . $child['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                             <?= zen_output_string_protected($child['name']) ?>
                                         </a>
                                     </li>
@@ -295,32 +295,32 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
                     <!-- Storefront navigation links -->
                     <ul class="navbar-nav flex-lg-row gap-lg-1 me-lg-auto">
                         <li class="nav-item">
-                            <a class="nav-link<?= !empty($this_is_home_page) ? ' active' : '' ?>" href="<?= zen_output_string_protected(zen_href_link(FILENAME_DEFAULT)) ?>">
+                            <a class="nav-link<?= !empty($this_is_home_page) ? ' active' : '' ?>" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_DEFAULT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected(defined('TEXT_CZ8_NAV_HOME') ? TEXT_CZ8_NAV_HOME : 'Home') ?>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_PRODUCTS_NEW ? ' active' : '' ?>" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PRODUCTS_NEW)) ?>">
+                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_PRODUCTS_NEW ? ' active' : '' ?>" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PRODUCTS_NEW), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected(defined('TEXT_CZ8_NAV_NEW') ? TEXT_CZ8_NAV_NEW : 'New Arrivals') ?>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_SPECIALS ? ' active' : '' ?>" href="<?= zen_output_string_protected(zen_href_link(FILENAME_SPECIALS)) ?>">
+                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_SPECIALS ? ' active' : '' ?>" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_SPECIALS), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected(defined('TEXT_CZ8_NAV_SPECIALS') ? TEXT_CZ8_NAV_SPECIALS : 'Specials') ?>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_FEATURED_PRODUCTS ? ' active' : '' ?>" href="<?= zen_output_string_protected(zen_href_link(FILENAME_FEATURED_PRODUCTS)) ?>">
+                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_FEATURED_PRODUCTS ? ' active' : '' ?>" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_FEATURED_PRODUCTS), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected(defined('TEXT_CZ8_NAV_FEATURED') ? TEXT_CZ8_NAV_FEATURED : 'Featured') ?>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_PRODUCTS_ALL ? ' active' : '' ?>" href="<?= zen_output_string_protected(zen_href_link(FILENAME_PRODUCTS_ALL)) ?>">
+                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_PRODUCTS_ALL ? ' active' : '' ?>" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_PRODUCTS_ALL), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected(defined('TEXT_CZ8_NAV_ALL') ? TEXT_CZ8_NAV_ALL : 'All Products') ?>
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_CONTACT_US ? ' active' : '' ?>" href="<?= zen_output_string_protected(zen_href_link(FILENAME_CONTACT_US, '', 'SSL')) ?>">
+                            <a class="nav-link<?= $cz8CurrentPage === FILENAME_CONTACT_US ? ' active' : '' ?>" href="<?= htmlspecialchars((string)zen_href_link(FILENAME_CONTACT_US, '', 'SSL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                 <?= zen_output_string_protected(defined('TEXT_CZ8_NAV_CONTACT') ? TEXT_CZ8_NAV_CONTACT : 'Contact Us') ?>
                             </a>
                         </li>
@@ -337,7 +337,7 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
                             <ul class="dropdown-menu dropdown-menu-end" style="--cz-dropdown-min-width: 8rem">
                                 <?php foreach ($cz8Languages as $langCode => $langInfo) { ?>
                                 <li>
-                                    <a class="dropdown-item<?= $langCode === $cz8CurrentLangCode ? ' active' : '' ?>" href="<?= zen_output_string_protected(zen_href_link($cz8CurrentPage, $cz8ParamPrefix . 'language=' . $langCode)) ?>">
+                                    <a class="dropdown-item<?= $langCode === $cz8CurrentLangCode ? ' active' : '' ?>" href="<?= htmlspecialchars((string)zen_href_link($cz8CurrentPage, $cz8ParamPrefix . 'language=' . $langCode), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                         <?= zen_output_string_protected((string)$langInfo['name']) ?>
                                     </a>
                                 </li>
@@ -354,7 +354,7 @@ $cz8ParamPrefix = $cz8KeepParams !== '' ? $cz8KeepParams . '&' : '';
                             <ul class="dropdown-menu dropdown-menu-end" style="--cz-dropdown-min-width: 8rem">
                                 <?php foreach ($cz8Currencies as $code => $curInfo) { ?>
                                 <li>
-                                    <a class="dropdown-item<?= $code === $cz8CurrentCurrency ? ' active' : '' ?>" href="<?= zen_output_string_protected(zen_href_link($cz8CurrentPage, $cz8ParamPrefix . 'currency=' . $code)) ?>">
+                                    <a class="dropdown-item<?= $code === $cz8CurrentCurrency ? ' active' : '' ?>" href="<?= htmlspecialchars((string)zen_href_link($cz8CurrentPage, $cz8ParamPrefix . 'currency=' . $code), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false) ?>">
                                         <?= zen_output_string_protected($code . ' (' . trim((string)($curInfo['symbol_left'] ?: $curInfo['symbol_right'])) . ')') ?>
                                     </a>
                                 </li>
