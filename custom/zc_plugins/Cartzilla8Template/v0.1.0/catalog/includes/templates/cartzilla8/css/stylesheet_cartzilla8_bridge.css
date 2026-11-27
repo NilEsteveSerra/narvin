@@ -246,6 +246,36 @@ form textarea:not(.form-control) {
   object-fit: contain;
 }
 
+.cz8-container-slider {
+  min-width: 0;
+}
+
+.npb-has-slide-height .cz8-hero-slide {
+  height: var(--npb-slide-height, auto);
+  min-height: 0 !important;
+}
+
+.cz8-hero-slide-auto {
+  min-height: 0 !important;
+}
+
+.npb-has-slide-height .cz8-container-slide {
+  height: var(--npb-slide-height, auto) !important;
+  overflow: hidden;
+}
+
+.npb-has-slide-height .cz8-container-slide > .npb-widget-image,
+.npb-has-slide-height .cz8-container-slide > .npb-widget-image .npb-image-frame,
+.npb-has-slide-height .cz8-container-slide > .npb-widget-image picture {
+  height: 100%;
+}
+
+.npb-has-slide-height .cz8-container-slide > .npb-widget-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .cz8-brand-tile {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }

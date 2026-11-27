@@ -146,7 +146,7 @@ namespace {
     }
 
     // Load NarvinPageBuilder classes
-    $npbClasses = dirname(__DIR__) . '/custom/zc_plugins/NarvinPageBuilder/v1.0.0/catalog/includes/classes';
+    $npbClasses = dirname(__DIR__) . '/custom/zc_plugins/NarvinPageBuilder/v0.1.0/catalog/includes/classes';
     foreach ([
         $npbClasses . '/Schema/HtmlSanitizer.php',
         $npbClasses . '/Schema/StyleSanitizer.php',

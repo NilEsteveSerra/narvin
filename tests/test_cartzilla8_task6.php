@@ -509,9 +509,9 @@ $tplRoot = $repoRoot . '/custom/zc_plugins/Cartzilla8Template/v0.1.0/catalog/inc
 
 require_once $repoRoot . '/custom/zc_plugins/Cartzilla8Template/v0.1.0/catalog/includes/classes/Config/ThemeConfig.php';
 require_once $repoRoot . '/custom/zc_plugins/Cartzilla8Template/v0.1.0/catalog/includes/classes/observers/auto.Cartzilla8Template.php';
-require_once $repoRoot . '/custom/zc_plugins/NarvinPageBuilder/v1.0.0/catalog/includes/classes/Renderer/PageBuilderRenderer.php';
+require_once $repoRoot . '/custom/zc_plugins/NarvinPageBuilder/v0.1.0/catalog/includes/classes/Renderer/PageBuilderRenderer.php';
 
-$npbClasses = $repoRoot . '/custom/zc_plugins/NarvinPageBuilder/v1.0.0/catalog/includes/classes';
+$npbClasses = $repoRoot . '/custom/zc_plugins/NarvinPageBuilder/v0.1.0/catalog/includes/classes';
 foreach ([
     '/Schema/HtmlSanitizer.php',
     '/Schema/StyleSanitizer.php',

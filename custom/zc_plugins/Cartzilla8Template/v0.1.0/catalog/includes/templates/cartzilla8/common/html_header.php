@@ -116,7 +116,7 @@ if ($cz8GoogleFontsHref !== null) {
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8GoogleFontsHref) ?>">
 <?php } ?>
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/icons/cartzilla-icons.min.css')) ?>">
-<?php if ($cz8IsListingPage || !empty($this_is_home_page) || $cz8IsProductPage || $cz8IsPageBuilderPage) { ?>
+<?php if ($cz8IsListingPage || !empty($this_is_home_page) || $cz8IsProductPage || $cz8IsPageBuilderPage || $current_page_base === 'shopping_cart') { ?>
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/swiper/swiper-bundle.min.css')) ?>">
 <?php } ?>
 <link rel="stylesheet" href="<?= zen_output_string_protected($cz8AssetUrl('assets/vendor/simplebar/dist/simplebar.min.css')) ?>">

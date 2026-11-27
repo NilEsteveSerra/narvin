@@ -1,9 +1,0 @@
-NarvinPageBuilder Changelog
-
-## v1.0.0 - 2026-11-26
-
-Added:
-- Initial release of NarvinPageBuilder visual nested container and widget page builder for Zen Cart 3.0.
-- Support for template zones, landing pages, and reusable sections library with Spanish admin translations.
-- Extensible widget registry (heading, text, image, button, html, spacer, divider, product_card) and responsive style controls.
-- Landing page SEO title, meta description, and active status persistence.

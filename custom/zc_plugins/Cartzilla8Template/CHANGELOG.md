@@ -5,6 +5,10 @@ All notable changes to `Cartzilla8Template` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Pre-1.0 versions (`< 1.0.0`) record changes under `[Unreleased]`; released versions (`>= 1.0.0`) also ship a per-version `vX.Y.Z/changelog.txt` referenced by `manifest.php`.
 
+- Added `templates/pagebuilder/container_slider.php` Swiper override for `NarvinPageBuilder` (`v0.1.0`) Container Slider mode (`slidesPerView`, `slidesPerGroup` 1-by-1 or group stepping, responsive breakpoints, gap, loop, autoplay, arrows, and pagination dots).
+- Updated `templates/pagebuilder/widgets/slider.php` and `css/stylesheet_cartzilla8_bridge.css` to support multi-item responsive carousels, per-device slide heights (`--npb-slide-height` across desktop/tablet/mobile), natural `auto` height, and clickable image-only slides while preserving LCP priority.
+- Updated `common/html_header.php` and `common/html_header_js_loader.php` to load Swiper assets on `shopping_cart` pages as well for `cart_below` Page Builder sliders.
+
 ## [Unreleased]
 
 ### Added

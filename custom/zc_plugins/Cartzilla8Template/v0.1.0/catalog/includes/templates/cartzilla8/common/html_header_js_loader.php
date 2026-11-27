@@ -48,7 +48,7 @@ if ($cz8NeedsLegacyJquery && is_file(DIR_FS_CATALOG . 'includes/templates/templa
 }
 ?>
 <script src="<?= zen_output_string_protected($cz8JsAssetUrl('assets/vendor/simplebar/dist/simplebar.min.js')) ?>" defer></script>
-<?php if ($cz8IsListingPage || !empty($this_is_home_page) || $cz8IsProductPage || $cz8IsPageBuilderPage) { ?>
+<?php if ($cz8IsListingPage || !empty($this_is_home_page) || $cz8IsProductPage || $cz8IsPageBuilderPage || $current_page_base === 'shopping_cart') { ?>
 <script src="<?= zen_output_string_protected($cz8JsAssetUrl('assets/vendor/swiper/swiper-bundle.min.js')) ?>" defer></script>
 <?php } ?>
 <?php if ($cz8IsListingPage || $cz8IsProductPage) { ?>
