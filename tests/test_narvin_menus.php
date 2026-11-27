@@ -20,11 +20,94 @@ define('DB_PREFIX', '');
 define('DEFAULT_LANGUAGE', 'en');
 define('DIR_FS_CATALOG', dirname(__DIR__) . '/zencart/');
 define('DIR_FS_ADMIN', dirname(__DIR__) . '/zencart/admin/');
+define('DIR_WS_CATALOG', '/');
+define('DIR_WS_IMAGES', 'images/');
+define('FILENAME_DEFAULT', 'index');
+define('FILENAME_EZPAGES', 'page');
 
 define('TABLE_LANGUAGES', 'languages');
 define('TABLE_CONFIGURATION', 'configuration');
 define('TABLE_CONFIGURATION_GROUP', 'configuration_group');
 define('TABLE_PLUGIN_CONTROL', 'plugin_control');
+define('TABLE_CATEGORIES', 'categories');
+define('TABLE_CATEGORIES_DESCRIPTION', 'categories_description');
+define('TABLE_EZPAGES', 'ezpages');
+define('TABLE_EZPAGES_CONTENT', 'ezpages_content');
+define('TABLE_NARVIN_PB_LAYOUTS', 'narvin_pb_layouts');
+
+if (!function_exists('zen_output_string_protected')) {
+    function zen_output_string_protected(?string $string): string
+    {
+        return htmlspecialchars((string)$string, ENT_COMPAT, 'UTF-8', false);
+    }
+}
+
+if (!function_exists('zen_href_link')) {
+    function zen_href_link(
+        string $page = '',
+        string $parameters = '',
+        string $connection = 'NONSSL',
+        bool $add_session_id = true,
+        bool $search_engine_safe = true,
+        bool $static = false,
+        bool $use_dir_ws_catalog = true
+    ): string {
+        $url = 'index.php?main_page=' . rawurlencode($page);
+        $params = ltrim($parameters, '?&');
+        if ($params !== '') {
+            $url .= '&' . $params;
+        }
+        return $url;
+    }
+}
+
+if (!function_exists('zen_is_logged_in')) {
+    $GLOBALS['mockLoggedIn'] = false;
+    function zen_is_logged_in(): bool
+    {
+        return !empty($GLOBALS['mockLoggedIn']);
+    }
+}
+
+if (!function_exists('zen_in_guest_checkout')) {
+    $GLOBALS['mockGuestCheckout'] = false;
+    function zen_in_guest_checkout(): bool
+    {
+        return !empty($GLOBALS['mockGuestCheckout']);
+    }
+}
+
+if (!isset($GLOBALS['zco_notifier']) || !is_object($GLOBALS['zco_notifier'])) {
+    $GLOBALS['zco_notifier'] = new class {
+        /** @var array<string, list<object>> */
+        private array $listeners = [];
+
+        /** @param list<string> $events */
+        public function attach(object $observer, array $events): void
+        {
+            foreach ($events as $event) {
+                $this->listeners[$event][] = $observer;
+            }
+        }
+
+        public function resetListeners(): void
+        {
+            $this->listeners = [];
+        }
+
+        public function notify(string $eventID, mixed $param1 = [], mixed &$param2 = null, mixed &$param3 = null): void
+        {
+            $method = 'notify_' . strtolower($eventID);
+            foreach ($this->listeners[$eventID] ?? [] as $observer) {
+                if (method_exists($observer, $method)) {
+                    $observer->{$method}($this, $eventID, $param1, $param2, $param3);
+                } elseif (method_exists($observer, 'update')) {
+                    $observer->update($this, $eventID, $param1, $param2, $param3);
+                }
+            }
+        }
+    };
+}
 
 if (!function_exists('zen_register_admin_page')) {
     /** @var list<array<string, mixed>> $registeredAdminPages */
@@ -104,6 +187,19 @@ if (!class_exists('queryFactory')) {
         public array $menuItems = [];
         /** @var list<array<string, mixed>> */
         public array $menuItemDescriptions = [];
+        /** @var list<array<string, mixed>> */
+        public array $categories = [];
+        /** @var list<array<string, mixed>> */
+        public array $categoriesDescriptions = [];
+        /** @var list<array<string, mixed>> */
+        public array $ezpages = [];
+        /** @var list<array<string, mixed>> */
+        public array $ezpagesContent = [];
+        /** @var list<array<string, mixed>> */
+        public array $pbLayouts = [];
+        public int $categorySqlCount = 0;
+        public int $ezpageSqlCount = 0;
+        public int $pbLayoutSqlCount = 0;
         /** @var list<string> */
         public array $executedSqls = [];
         public bool $tablesCreated = false;
@@ -164,7 +260,7 @@ if (!class_exists('queryFactory')) {
                 return new MockResultSet([]);
             }
 
-            if (str_contains($s, TABLE_LANGUAGES)) {
+            if (preg_match('/\bFROM\s+' . preg_quote(TABLE_LANGUAGES, '/') . '\b/i', $s) === 1) {
                 if (preg_match("/WHERE\s+code\s*=\s*'([^']+)'/i", $s, $m)) {
                     foreach ($this->languages as $lang) {
                         if ($lang['code'] === $m[1]) {
@@ -271,6 +367,78 @@ if (!class_exists('queryFactory')) {
                 }
             }
 
+            if (str_contains($s, TABLE_CATEGORIES) && stripos($s, 'SELECT') === 0) {
+                $this->categorySqlCount++;
+                $langIds = [];
+                if (preg_match('/language_id\s+IN\s*\(([^)]+)\)/i', $s, $m)) {
+                    $langIds = array_map('intval', explode(',', $m[1]));
+                } elseif (preg_match('/language_id\s*=\s*(\d+)/i', $s, $m)) {
+                    $langIds = [(int)$m[1]];
+                }
+                $rows = [];
+                foreach ($this->categories as $cat) {
+                    if ((int)($cat['categories_status'] ?? 0) !== 1) {
+                        continue;
+                    }
+                    $cid = (int)$cat['categories_id'];
+                    foreach ($this->categoriesDescriptions as $desc) {
+                        if ((int)$desc['categories_id'] !== $cid) {
+                            continue;
+                        }
+                        if ($langIds !== [] && !in_array((int)$desc['language_id'], $langIds, true)) {
+                            continue;
+                        }
+                        $rows[] = array_merge($cat, $desc);
+                    }
+                }
+                usort($rows, static function (array $a, array $b): int {
+                    return [(int)$a['parent_id'], (int)($a['sort_order'] ?? 0), (int)$a['categories_id']]
+                        <=> [(int)$b['parent_id'], (int)($b['sort_order'] ?? 0), (int)$b['categories_id']];
+                });
+                return new MockResultSet($rows);
+            }
+
+            if (str_contains($s, TABLE_EZPAGES) && stripos($s, 'SELECT') === 0) {
+                $this->ezpageSqlCount++;
+                $langIds = [];
+                if (preg_match('/languages_id\s+IN\s*\(([^)]+)\)/i', $s, $m)) {
+                    $langIds = array_map('intval', explode(',', $m[1]));
+                } elseif (preg_match('/languages_id\s*=\s*(\d+)/i', $s, $m)) {
+                    $langIds = [(int)$m[1]];
+                }
+                $rows = [];
+                foreach ($this->ezpages as $ez) {
+                    $active = ((int)($ez['status_toc'] ?? 0) > 0)
+                        || ((int)($ez['status_header'] ?? 0) > 0)
+                        || ((int)($ez['status_sidebox'] ?? 0) > 0)
+                        || ((int)($ez['status_footer'] ?? 0) > 0)
+                        || ((int)($ez['status_visible'] ?? 0) > 0);
+                    if (!$active) {
+                        continue;
+                    }
+                    $pid = (int)$ez['pages_id'];
+                    foreach ($this->ezpagesContent as $ec) {
+                        if ((int)$ec['pages_id'] !== $pid) {
+                            continue;
+                        }
+                        if ($langIds !== [] && !in_array((int)$ec['languages_id'], $langIds, true)) {
+                            continue;
+                        }
+                        $rows[] = array_merge($ez, $ec);
+                    }
+                }
+                return new MockResultSet($rows);
+            }
+
+            if (str_contains($s, TABLE_NARVIN_PB_LAYOUTS) && stripos($s, 'SELECT') === 0) {
+                $this->pbLayoutSqlCount++;
+                $rows = array_values(array_filter(
+                    $this->pbLayouts,
+                    static fn(array $l): bool => ($l['layout_type'] ?? '') === 'landing' && (int)($l['status'] ?? 0) === 1
+                ));
+                return new MockResultSet($rows);
+            }
+
             return new MockResultSet([]);
         }
 
@@ -353,8 +521,20 @@ require_once $pluginRoot . '/Installer/languages/english/main.php';
 require_once $pluginRoot . '/Installer/ScriptedInstaller.php';
 require_once $pluginRoot . '/catalog/includes/classes/Schema/MenuSanitizer.php';
 require_once $pluginRoot . '/catalog/includes/classes/Database/MenuRepository.php';
+foreach ([
+    $pluginRoot . '/catalog/includes/classes/Renderer/LayoutRegistry.php',
+    $pluginRoot . '/catalog/includes/classes/Resolver/MenuTreeResolver.php',
+    $pluginRoot . '/catalog/includes/classes/Renderer/MenuRenderer.php',
+] as $task2File) {
+    if (is_file($task2File)) {
+        require_once $task2File;
+    }
+}
 
 use Zencart\Plugins\Catalog\NarvinMenus\Database\MenuRepository;
+use Zencart\Plugins\Catalog\NarvinMenus\Renderer\LayoutRegistry;
+use Zencart\Plugins\Catalog\NarvinMenus\Renderer\MenuRenderer;
+use Zencart\Plugins\Catalog\NarvinMenus\Resolver\MenuTreeResolver;
 use Zencart\Plugins\Catalog\NarvinMenus\Schema\MenuSanitizer;
 
 $failures = 0;
@@ -594,6 +774,385 @@ $assert(
     $db->menus === [] && $db->menuItems === [] && $db->menuItemDescriptions === [] && !isset($GLOBALS['registeredAdminPages']['toolsNarvinMenus']),
     'executeUninstall drops tables and deregisters toolsNarvinMenus'
 );
+
+// -------------------------------------------------------------------------
+// Part 2.1: test_layout_registry_supports_notifier_extension
+// -------------------------------------------------------------------------
+if (!class_exists(LayoutRegistry::class)) {
+    $assert(false, 'LayoutRegistry class exists');
+} else {
+    LayoutRegistry::reset();
+    $GLOBALS['zco_notifier']->resetListeners();
+    $layoutObserver = new class {
+        public function notify_notify_narvin_menus_register_layouts(
+            mixed $class,
+            string $eventID,
+            mixed $param1,
+            mixed &$registry
+        ): void {
+            if ($registry instanceof LayoutRegistry) {
+                $registry->registerMenuLayout('footer_minimal', 'Footer Minimal', 'CustomTemplate');
+                $registry->registerItemLayout('mega_icons', 'Mega with Icons', 'CustomTemplate');
+            }
+        }
+    };
+    $GLOBALS['zco_notifier']->attach($layoutObserver, ['NOTIFY_NARVIN_MENUS_REGISTER_LAYOUTS']);
+
+    $registry = LayoutRegistry::getInstance();
+    $menuLayouts = $registry->getMenuLayouts();
+    $itemLayouts = $registry->getItemLayouts();
+    $assert(
+        $registry->hasMenuLayout('navbar')
+        && $registry->hasMenuLayout('footer_columns')
+        && $registry->hasMenuLayout('list')
+        && $registry->hasMenuLayout('inline')
+        && $registry->hasMenuLayout('footer_minimal')
+        && ($menuLayouts['footer_minimal']['owner'] ?? '') === 'CustomTemplate',
+        'LayoutRegistry returns built-in menu layouts plus notifier-registered footer_minimal'
+    );
+    $assert(
+        isset($itemLayouts['auto'], $itemLayouts['link'], $itemLayouts['dropdown'], $itemLayouts['megamenu'], $itemLayouts['categories_mega'], $itemLayouts['mega_icons'])
+        && ($itemLayouts['mega_icons']['label'] ?? '') === 'Mega with Icons',
+        'LayoutRegistry returns built-in item layouts plus notifier-registered mega_icons'
+    );
+}
+
+// -------------------------------------------------------------------------
+// Part 2.2: test_tree_resolver_expands_categories_single_multi_all_with_batched_sql
+// -------------------------------------------------------------------------
+if (!class_exists(MenuTreeResolver::class)) {
+    $assert(false, 'MenuTreeResolver class exists');
+} else {
+    $db2 = new queryFactory();
+    $db2->categories = [
+        ['categories_id' => 12, 'parent_id' => 0, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => 'cats/comp.jpg'],
+        ['categories_id' => 15, 'parent_id' => 0, 'sort_order' => 2, 'categories_status' => 1, 'categories_image' => 'cats/phone.jpg'],
+        ['categories_id' => 19, 'parent_id' => 0, 'sort_order' => 3, 'categories_status' => 0, 'categories_image' => 'cats/hidden.jpg'],
+        ['categories_id' => 21, 'parent_id' => 12, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
+        ['categories_id' => 22, 'parent_id' => 12, 'sort_order' => 2, 'categories_status' => 0, 'categories_image' => ''],
+        ['categories_id' => 31, 'parent_id' => 21, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
+    ];
+    $db2->categoriesDescriptions = [
+        ['categories_id' => 12, 'language_id' => 1, 'categories_name' => 'Computers'],
+        ['categories_id' => 12, 'language_id' => 2, 'categories_name' => 'Ordenadores'],
+        ['categories_id' => 15, 'language_id' => 1, 'categories_name' => 'Smartphones'],
+        ['categories_id' => 15, 'language_id' => 2, 'categories_name' => 'Teléfonos'],
+        ['categories_id' => 19, 'language_id' => 1, 'categories_name' => 'Inactive Root'],
+        ['categories_id' => 21, 'language_id' => 1, 'categories_name' => 'Laptops'],
+        ['categories_id' => 21, 'language_id' => 2, 'categories_name' => 'Portátiles'],
+        ['categories_id' => 22, 'language_id' => 1, 'categories_name' => 'Inactive Child'],
+        ['categories_id' => 31, 'language_id' => 1, 'categories_name' => 'Ultrabooks'],
+    ];
+
+    MenuRepository::resetCache();
+    MenuTreeResolver::resetCache();
+    $repo2 = new MenuRepository($db2);
+    $resolver = new MenuTreeResolver($repo2, $db2);
+
+    $catMenuId = $repo2->createMenu([
+        'slug' => 'cat-test',
+        'title' => 'Category Test',
+        'default_layout' => 'navbar',
+        'status' => 1,
+    ]);
+    $catTreeInput = MenuSanitizer::sanitizeTree([
+        [
+            'target_type' => 'category',
+            'target_value' => 'all',
+            'item_layout' => 'categories_mega',
+            'config' => ['include_subcategories' => true, 'max_depth' => 3, 'show_images' => true, 'icon' => 'grid'],
+            'descriptions' => [1 => ['label' => 'All Categories'], 2 => ['label' => 'Todas']],
+        ],
+        [
+            'target_type' => 'category',
+            'target_value' => '12,15,19',
+            'item_layout' => 'auto',
+            'config' => ['include_subcategories' => false, 'show_images' => false],
+            'descriptions' => [1 => ['label' => '']],
+        ],
+        [
+            'target_type' => 'category',
+            'target_value' => '12',
+            'item_layout' => 'auto',
+            'config' => ['include_subcategories' => true, 'max_depth' => 2, 'show_images' => true],
+            'descriptions' => [1 => ['label' => ''], 2 => ['label' => '']],
+        ],
+    ], ['auto', 'link', 'dropdown', 'megamenu', 'categories_mega']);
+    $repo2->saveTree($catMenuId, $catTreeInput['items']);
+    $catMenu = $repo2->findById($catMenuId);
+
+    $resolvedCatsEn = $resolver->resolve($catMenu, 1);
+    $resolvedCatsEs = $resolver->resolve($catMenu, 2);
+
+    // Item 0: categories_mega wrapper 'All Categories' -> 2 active root categories (12, 15; 19 inactive excluded)
+    $allWrapper = $resolvedCatsEn[0] ?? [];
+    $assert(
+        ($allWrapper['label'] ?? '') === 'All Categories'
+        && count($allWrapper['children'] ?? []) === 2
+        && ($allWrapper['children'][0]['label'] ?? '') === 'Computers'
+        && count($allWrapper['children'][0]['children'] ?? []) === 1
+        && ($allWrapper['children'][0]['children'][0]['label'] ?? '') === 'Laptops'
+        && count($allWrapper['children'][0]['children'][0]['children'] ?? []) === 1
+        && ($allWrapper['children'][0]['children'][0]['children'][0]['label'] ?? '') === 'Ultrabooks',
+        'categories_mega with all expands active roots up to max_depth=3 and excludes inactive categories'
+    );
+
+    // Items 1 & 2: multi '12,15,19' expanded inline (2 active nodes: Computers, Smartphones)
+    $assert(
+        ($resolvedCatsEn[1]['label'] ?? '') === 'Computers'
+        && ($resolvedCatsEn[2]['label'] ?? '') === 'Smartphones'
+        && count($resolvedCatsEn[1]['children'] ?? []) === 0,
+        'multi-ID category target expands active IDs inline and excludes inactive category 19'
+    );
+
+    // Item 3: single '12' with blank label, include_subcategories=true, max_depth=2
+    $singleCatEn = $resolvedCatsEn[3] ?? [];
+    $singleCatEs = $resolvedCatsEs[3] ?? [];
+    $assert(
+        ($singleCatEn['label'] ?? '') === 'Computers'
+        && ($singleCatEs['label'] ?? '') === 'Ordenadores'
+        && str_contains((string)($singleCatEn['url'] ?? ''), 'cPath=12')
+        && count($singleCatEn['children'] ?? []) === 1
+        && ($singleCatEn['children'][0]['label'] ?? '') === 'Laptops'
+        && str_contains((string)($singleCatEn['children'][0]['url'] ?? ''), 'cPath=12_21')
+        && count($singleCatEn['children'][0]['children'] ?? []) === 0,
+        'single category with blank label resolves translated name and respects include_subcategories + max_depth=2'
+    );
+    $assert(
+        $db2->categorySqlCount === 1,
+        'category SQL executes at most once per request for a language (got ' . $db2->categorySqlCount . ')'
+    );
+}
+
+// -------------------------------------------------------------------------
+// Part 2.3: test_tree_resolver_visibility_language_fallback_and_active_branch
+// -------------------------------------------------------------------------
+if (class_exists(MenuTreeResolver::class)) {
+    $db3 = new queryFactory();
+    $db3->categories = [
+        ['categories_id' => 12, 'parent_id' => 0, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
+        ['categories_id' => 21, 'parent_id' => 12, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
+    ];
+    $db3->categoriesDescriptions = [
+        ['categories_id' => 12, 'language_id' => 1, 'categories_name' => 'Computers'],
+        ['categories_id' => 21, 'language_id' => 1, 'categories_name' => 'Laptops'],
+    ];
+    $db3->ezpages = [
+        ['pages_id' => 7, 'alt_url' => '', 'alt_url_external' => '', 'page_open_new_window' => 1, 'toc_chapter' => 2, 'status_visible' => 1],
+    ];
+    $db3->ezpagesContent = [
+        ['pages_id' => 7, 'languages_id' => 1, 'pages_title' => 'Warranty Policy'],
+    ];
+    $db3->pbLayouts = [
+        ['layout_id' => 5, 'layout_key' => 'landing_promo', 'layout_type' => 'landing', 'title' => 'Summer Promo', 'slug' => 'summer-promo', 'template_key' => '', 'status' => 1],
+    ];
+
+    MenuRepository::resetCache();
+    MenuTreeResolver::resetCache();
+    $repo3 = new MenuRepository($db3);
+    $resolver3 = new MenuTreeResolver($repo3, $db3);
+
+    $visMenuId = $repo3->createMenu([
+        'slug' => 'vis-active-test',
+        'title' => 'Visibility & Active Test',
+        'default_layout' => 'navbar',
+        'status' => 1,
+    ]);
+    $visTreeInput = MenuSanitizer::sanitizeTree([
+        [
+            'target_type' => 'zc_page',
+            'target_value' => 'login',
+            'visibility' => 'guest',
+            'descriptions' => [1 => ['label' => 'Sign In']], // Missing lang 2 -> fallback to lang 1
+        ],
+        [
+            'target_type' => 'zc_page',
+            'target_value' => 'account',
+            'visibility' => 'logged_in',
+            'descriptions' => [1 => ['label' => 'My Account'], 2 => ['label' => 'Mi cuenta']],
+        ],
+        [
+            'target_type' => 'heading',
+            'item_layout' => 'dropdown',
+            'descriptions' => [1 => ['label' => 'Shop Section'], 2 => ['label' => '']],
+            'children' => [
+                [
+                    'target_type' => 'category',
+                    'target_value' => '12',
+                    'config' => ['include_subcategories' => true, 'max_depth' => 2],
+                    'descriptions' => [1 => ['label' => '']],
+                ],
+                [
+                    'target_type' => 'ezpage',
+                    'target_value' => '7',
+                    'descriptions' => [1 => ['label' => '']],
+                ],
+                [
+                    'target_type' => 'pb_page',
+                    'target_value' => 'summer-promo',
+                    'descriptions' => [1 => ['label' => '']],
+                ],
+                [
+                    'target_type' => 'zc_page',
+                    'target_value' => 'specials',
+                    'descriptions' => [1 => ['label' => 'Specials']],
+                ],
+            ],
+        ],
+    ], ['auto', 'link', 'dropdown', 'megamenu', 'categories_mega']);
+    $repo3->saveTree($visMenuId, $visTreeInput['items']);
+    $visMenu = $repo3->findById($visMenuId);
+
+    // Guest view in Spanish (lang 2), active cPath = 12_21
+    $GLOBALS['mockLoggedIn'] = false;
+    $GLOBALS['mockGuestCheckout'] = false;
+    $guestEs = $resolver3->resolve($visMenu, 2, [
+        'current_page_base' => 'index',
+        'cPath' => '12_21',
+    ]);
+    $labelsGuest = array_map(static fn(array $n): string => $n['label'], $guestEs);
+    $assert(
+        in_array('Sign In', $labelsGuest, true) && !in_array('My Account', $labelsGuest, true) && !in_array('Mi cuenta', $labelsGuest, true),
+        'Guest visitor sees guest-only item with secondary language fallback to default language, and excludes logged_in item'
+    );
+
+    // Active branch propagation for cPath=12_21
+    $shopHeading = $guestEs[1] ?? [];
+    $cat12Node = $shopHeading['children'][0] ?? [];
+    $cat21Node = $cat12Node['children'][0] ?? [];
+    $assert(
+        ($shopHeading['is_active_branch'] ?? false) === true
+        && ($cat12Node['is_active_branch'] ?? false) === true
+        && ($cat12Node['is_active'] ?? false) === false
+        && ($cat21Node['is_active'] ?? false) === true
+        && ($cat21Node['is_active_branch'] ?? false) === true,
+        'is_active and is_active_branch propagate up cPath=12_21 to parent category and heading'
+    );
+
+    // Logged-in (non-guest-checkout) view + ezpage active
+    $GLOBALS['mockLoggedIn'] = true;
+    $GLOBALS['mockGuestCheckout'] = false;
+    $loggedEnEz = $resolver3->resolve($visMenu, 1, [
+        'current_page_base' => 'page',
+        'ezpage_id' => 7,
+    ]);
+    $labelsLogged = array_map(static fn(array $n): string => $n['label'], $loggedEnEz);
+    $assert(
+        !in_array('Sign In', $labelsLogged, true) && in_array('My Account', $labelsLogged, true),
+        'Logged-in visitor sees logged_in item and excludes guest-only item'
+    );
+    $ezNode = $loggedEnEz[1]['children'][1] ?? [];
+    $assert(
+        ($ezNode['label'] ?? '') === 'Warranty Policy'
+        && ($ezNode['open_new_tab'] ?? false) === true
+        && str_contains((string)($ezNode['url'] ?? ''), 'id=7&chapter=2')
+        && ($ezNode['is_active'] ?? false) === true
+        && ($loggedEnEz[1]['is_active_branch'] ?? false) === true,
+        'ezpage resolves title, chapter URL, open_new_tab, and active branch'
+    );
+
+    // Guest checkout counts as NOT logged in for visibility
+    $GLOBALS['mockLoggedIn'] = true;
+    $GLOBALS['mockGuestCheckout'] = true;
+    $guestCheckout = $resolver3->resolve($visMenu, 1, ['current_page_base' => 'pb_page', 'pb_slug' => 'summer-promo']);
+    $labelsCheckout = array_map(static fn(array $n): string => $n['label'], $guestCheckout);
+    $pbNode = $guestCheckout[1]['children'][2] ?? [];
+    $assert(
+        in_array('Sign In', $labelsCheckout, true)
+        && !in_array('My Account', $labelsCheckout, true)
+        && ($pbNode['label'] ?? '') === 'Summer Promo'
+        && ($pbNode['is_active'] ?? false) === true
+        && ($guestCheckout[1]['is_active_branch'] ?? false) === true,
+        'guest checkout sees guest items, and pb_page resolves landing title, URL, and active branch'
+    );
+
+    // zc_page active check
+    $zcActive = $resolver3->resolve($visMenu, 1, ['current_page_base' => 'specials']);
+    $zcNode = $zcActive[1]['children'][3] ?? [];
+    $assert(
+        ($zcNode['is_active'] ?? false) === true && ($zcActive[1]['is_active_branch'] ?? false) === true,
+        'zc_page specials sets is_active and propagates is_active_branch'
+    );
+    $GLOBALS['mockLoggedIn'] = false;
+    $GLOBALS['mockGuestCheckout'] = false;
+}
+
+// -------------------------------------------------------------------------
+// Part 2.4: test_renderer_falls_back_to_list_for_unknown_layout_and_uses_narvin_tokens
+// -------------------------------------------------------------------------
+if (!class_exists(MenuRenderer::class)) {
+    $assert(false, 'MenuRenderer class exists');
+} else {
+    $db4 = new queryFactory();
+    $db4->categories = [
+        ['categories_id' => 10, 'parent_id' => 0, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => 'cats/audio.jpg'],
+        ['categories_id' => 11, 'parent_id' => 10, 'sort_order' => 1, 'categories_status' => 1, 'categories_image' => ''],
+    ];
+    $db4->categoriesDescriptions = [
+        ['categories_id' => 10, 'language_id' => 1, 'categories_name' => 'Audio'],
+        ['categories_id' => 11, 'language_id' => 1, 'categories_name' => 'Headphones'],
+    ];
+
+    $installer4 = new class($db4, new MockErrorContainer()) extends ScriptedInstaller {
+        public function runInstall(): mixed { return $this->executeInstall(); }
+    };
+    $installer4->runInstall();
+
+    MenuRepository::resetCache();
+    MenuTreeResolver::resetCache();
+    LayoutRegistry::reset();
+    $GLOBALS['zco_notifier']->resetListeners();
+
+    $repo4 = new MenuRepository($db4);
+    $resolver4 = new MenuTreeResolver($repo4, $db4);
+    $renderer = new MenuRenderer($repo4, $resolver4, LayoutRegistry::getInstance());
+
+    $missing = $renderer->render('does-not-exist');
+    $assert($missing === null, 'MenuRenderer::render returns null for non-existent slug');
+
+    $navRender = $renderer->render('header', 'navbar', ['language_id' => 1, 'current_page_base' => 'index']);
+    $footerRender = $renderer->render('footer', 'footer_columns', ['language_id' => 1, 'current_page_base' => 'index']);
+    $listRender = $renderer->render('header', 'list', ['language_id' => 1, 'current_page_base' => 'index']);
+    $inlineRender = $renderer->render('header', 'inline', ['language_id' => 1, 'current_page_base' => 'index']);
+    $fallbackRender = $renderer->render('header', 'nonexistent_layout', ['language_id' => 1, 'current_page_base' => 'index']);
+
+    foreach ([
+        'navbar' => $navRender,
+        'footer_columns' => $footerRender,
+        'list' => $listRender,
+        'inline' => $inlineRender,
+        'fallback' => $fallbackRender,
+    ] as $label => $res) {
+        $html = is_array($res) ? (string)($res['html'] ?? '') : '';
+        $hasForbidden = preg_match('/--bs-|--cz-|btn-icon|\b(?:ci|bi|fa)-[a-z0-9_-]+|innerHTML|insertAdjacentHTML/i', $html) === 1;
+        $assert(
+            is_array($res) && $res['exists'] === true && $res['active'] === true && $html !== ''
+            && str_contains($html, 'narvin-menus-') && !$hasForbidden,
+            "Rendered {$label} view uses .narvin-menus-* classes and has zero forbidden Bootstrap/icon-font tokens"
+        );
+    }
+
+    $assert(
+        is_array($fallbackRender) && ($fallbackRender['layout'] ?? '') === 'list',
+        'MenuRenderer falls back to list layout when requested layout is unknown'
+    );
+
+    // Static check on neutral CSS and JS files for forbidden tokens/APIs
+    $cssPath = $pluginRoot . '/catalog/includes/templates/default/css/narvin_menus.css';
+    $jsPath = $pluginRoot . '/catalog/includes/templates/default/jscript/narvin_menus.js';
+    $cssContent = is_file($cssPath) ? (string)file_get_contents($cssPath) : '';
+    $jsContent = is_file($jsPath) ? (string)file_get_contents($jsPath) : '';
+    $assert(
+        $cssContent !== '' && str_contains($cssContent, '--narvin-')
+        && preg_match('/--bs-|--cz-|btn-icon/i', $cssContent) !== 1,
+        'narvin_menus.css uses --narvin-* tokens and zero --bs- / --cz- / btn-icon'
+    );
+    $assert(
+        $jsContent !== '' && str_contains($jsContent, 'data-narvin-menus-')
+        && preg_match('/innerHTML|insertAdjacentHTML|\balert\s*\(|\bconfirm\s*\(/i', $jsContent) !== 1,
+        'narvin_menus.js uses data-narvin-menus-* hooks and zero innerHTML/insertAdjacentHTML/alert/confirm'
+    );
+}
 
 $assert($phpDiagnostics === [], 'Zero PHP E_ALL diagnostics: ' . implode(' | ', $phpDiagnostics));
 echo "Total failures: {$failures}\n";
